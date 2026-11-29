@@ -1,11 +1,5 @@
 /** Lectura centralizada de variables de entorno. Nunca exporta valores secretos al cliente. */
 
-export const PLAN = {
-  name: "WORKY PRO",
-  price: 9999,
-  currency: "CLP",
-} as const;
-
 export function publicEnv() {
   return {
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -23,9 +17,6 @@ export function isSupabaseConfigured() {
 export function integrationStatus() {
   return {
     supabase: isSupabaseConfigured(),
-    serviceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
-    payments: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
-    webhookSecret: Boolean(process.env.MERCADOPAGO_WEBHOOK_SECRET),
   };
 }
 

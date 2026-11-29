@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { computeAccess, isAlwaysAllowed } from "@/lib/access";
 import type { Subscription } from "@/lib/types";
 
-const PUBLIC_PATHS = ["/", "/login", "/registro", "/recuperar", "/auth", "/api/webhooks", "/configurar"];
+const PUBLIC_PATHS = ["/", "/login", "/registro", "/recuperar", "/auth", "/configurar"];
 const AUTH_PAGES = ["/login", "/registro", "/recuperar"];
 
 const isPublic = (p: string) => PUBLIC_PATHS.some((x) => (x === "/" ? p === "/" : p === x || p.startsWith(x + "/")));
@@ -57,7 +57,8 @@ export async function updateSession(request: NextRequest) {
     const { data } = await supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle();
     const days = Number(process.env.TRIAL_DAYS ?? 7);
     const access = computeAccess((data ?? null) as Subscription | null, user.created_at, Number.isFinite(days) ? days : 7);
-    if (access.kind === "locked") {
+    // Los administradores nunca quedan bloqueados.
+    if (access.kind === "locked" && !(await supabase.rpc("is_admin")).data) {
       if (path.startsWith("/api/")) {
         return NextResponse.json({ error: "Suscripción requerida" }, { status: 402 });
       }

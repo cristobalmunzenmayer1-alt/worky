@@ -1,11 +1,14 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Check, CreditCard, ShieldCheck } from "lucide-react";
-import { Alert, Badge, Button, Card, PageHeader } from "@/components/ui/primitives";
+import { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Send } from "lucide-react";
+import { Alert, Badge, Button, Card, CardHeader, Field, Input, PageHeader, Skeleton } from "@/components/ui/primitives";
+import { createClient } from "@/lib/supabase/client";
+import { translateError } from "@/hooks/useCollection";
 import type { AccessState } from "@/lib/access";
-import { fullDateLabel, toISODate } from "@/lib/dates";
+import { dayLabel, fullDateLabel, toISODate, todayISO } from "@/lib/dates";
 import { money } from "@/lib/format";
+import { PLAN_PRICE } from "@/lib/plan";
+import type { BankDetails, PaymentReport } from "@/lib/types";
 
 const FEATURES = [
   "Gastos, ingresos y presupuestos ilimitados",
@@ -15,113 +18,157 @@ const FEATURES = [
   "Estadísticas y comparación entre meses",
 ];
 
-const STATUS_LABEL: Record<string, { label: string; tone: "positive" | "warning" | "negative" | "neutral" }> = {
-  active: { label: "Activa", tone: "positive" },
-  pending: { label: "Pago pendiente", tone: "warning" },
-  paused: { label: "Pausada", tone: "warning" },
-  past_due: { label: "Pago atrasado", tone: "negative" },
-  cancelled: { label: "Cancelada", tone: "neutral" },
+const REPORT_STATUS = {
+  pending: { label: "En revisión", tone: "warning" as const },
+  approved: { label: "Aprobado", tone: "positive" as const },
+  rejected: { label: "Rechazado", tone: "negative" as const },
 };
 
-export function SubscriptionView({ access, paymentsReady, returned, required }: {
-  access: AccessState; paymentsReady: boolean; returned: boolean; required: boolean;
-}) {
-  const router = useRouter();
-  const [loading, setLoading] = useState<"checkout" | "cancel" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function SubscriptionView({ access, email, required }: { access: AccessState; email: string; required: boolean }) {
+  const [bank, setBank] = useState<BankDetails | null>(null);
+  const [reports, setReports] = useState<PaymentReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [amount, setAmount] = useState(String(PLAN_PRICE));
+  const [date, setDate] = useState(todayISO());
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "positive" | "negative"; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const sb = createClient();
+    const [b, r] = await Promise.all([
+      sb.from("bank_details").select("*").eq("id", 1).maybeSingle(),
+      sb.from("payment_reports").select("*").order("created_at", { ascending: false }).limit(12),
+    ]);
+    setBank((b.data as BankDetails) ?? null);
+    setReports((r.data as PaymentReport[]) ?? []);
+    setLoading(false);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
   const sub = access.subscription;
-  const isPaid = access.kind === "active";
-  const canCancel = !!sub && sub.status !== "cancelled" && sub.status !== "pending";
+  const isActive = access.kind === "active";
   const endLabel = sub?.current_period_end ? fullDateLabel(toISODate(new Date(sub.current_period_end))) : null;
+  const pending = reports.some((r) => r.status === "pending");
+  const bankReady = !!bank && !!bank.account_number && !!bank.bank;
 
-  async function checkout() {
-    setLoading("checkout"); setError(null);
-    const res = await fetch("/api/subscription/checkout", { method: "POST" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok || !body.url) { setError(body.error ?? "No pudimos iniciar el pago."); setLoading(null); return; }
-    window.location.href = body.url;
-  }
-
-  async function cancel() {
-    if (!confirm("¿Seguro que quieres cancelar WORKY PRO? Mantendrás el acceso hasta el fin del período pagado.")) return;
-    setLoading("cancel"); setError(null);
-    const res = await fetch("/api/subscription/cancel", { method: "POST" });
-    const body = await res.json().catch(() => ({}));
-    setLoading(null);
-    if (!res.ok) { setError(body.error ?? "No pudimos cancelar."); return; }
-    router.refresh();
+  async function report(e: React.FormEvent) {
+    e.preventDefault();
+    const n = Number(amount);
+    if (!Number.isFinite(n) || n <= 0) return setMsg({ tone: "negative", text: "Ingresa el monto transferido." });
+    setSending(true); setMsg(null);
+    const { error } = await createClient().from("payment_reports").insert({ amount: Math.round(n), transfer_date: date, note: note.trim() });
+    setSending(false);
+    if (error) return setMsg({ tone: "negative", text: translateError(error.message) });
+    setNote("");
+    setMsg({ tone: "positive", text: "¡Gracias! Recibimos tu aviso. Activaremos tu plan apenas confirmemos la transferencia." });
+    await load();
   }
 
   return (
     <>
-      <PageHeader title="Suscripción" description="Un solo plan con todo incluido." />
+      <PageHeader title="Suscripción" description="Un solo plan con todo incluido. Pago mensual por transferencia." />
 
       <div className="mb-6 space-y-3">
-        {required && !isPaid && <Alert tone="warning" title="Tu período de prueba terminó">Activa WORKY PRO para seguir usando todas las funciones. Tus datos están guardados y seguros.</Alert>}
-        {returned && !isPaid && (
-          <Alert tone="accent" title="Estamos confirmando tu pago">
-            Volviste desde Mercado Pago. La suscripción se activará automáticamente apenas Mercado Pago nos confirme el pago (suele tardar unos segundos o minutos).{" "}
-            <button className="underline" onClick={() => router.refresh()}>Actualizar estado</button>
-          </Alert>
-        )}
-        {returned && isPaid && <Alert tone="positive" title="¡Bienvenido a WORKY PRO!">Tu pago fue confirmado por Mercado Pago.</Alert>}
-        {error && <Alert tone="negative">{error}</Alert>}
+        {required && !isActive && <Alert tone="warning" title="Tu acceso está pausado">Tu prueba gratuita o tu último mes pagado terminó. Transfiere para seguir usando WORKY; tus datos están guardados.</Alert>}
+        {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Card className="p-7">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold tracking-[0.12em]">WORKY PRO</div>
-            {sub && STATUS_LABEL[sub.status] && <Badge tone={STATUS_LABEL[sub.status].tone}>{STATUS_LABEL[sub.status].label}</Badge>}
-            {!sub && access.kind === "trial" && <Badge tone="accent">Prueba · {access.daysLeft} {access.daysLeft === 1 ? "día" : "días"}</Badge>}
-          </div>
-          <div className="mt-5 flex items-baseline gap-1.5">
-            <span className="text-[40px] font-semibold tracking-tight tabular">{money(9999)}</span>
-            <span className="text-muted">CLP / mes</span>
-          </div>
-          <p className="mt-1 text-sm text-muted">Renovación mensual automática. Cancela cuando quieras.</p>
-          <ul className="mt-6 space-y-2.5">
-            {FEATURES.map((f) => <li key={f} className="flex items-start gap-2.5 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-positive" />{f}</li>)}
-          </ul>
-          <div className="mt-7">
-            {isPaid && sub?.status === "active" ? (
-              <p className="text-sm text-muted">{endLabel ? <>Próxima renovación cerca del <b className="text-ink">{endLabel}</b>.</> : "Tu suscripción está activa."}</p>
-            ) : isPaid ? (
-              <p className="text-sm text-muted">Tienes acceso hasta el <b className="text-ink">{endLabel}</b>.</p>
-            ) : paymentsReady ? (
-              <Button size="lg" className="w-full sm:w-auto" onClick={checkout} loading={loading === "checkout"}><CreditCard className="size-4" />Suscribirme con Mercado Pago</Button>
-            ) : (
-              <Alert tone="neutral" title="Pagos en configuración">
-                La integración con Mercado Pago está preparada, pero aún faltan las credenciales del comercio. Todavía no es posible suscribirse; no se realizará ningún cobro.
-              </Alert>
-            )}
-          </div>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-6">
+          <Card className="p-7">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold tracking-[0.12em]">WORKY PRO</div>
+              {isActive ? <Badge tone="positive">Activo</Badge> : access.kind === "trial" ? <Badge tone="accent">Prueba · {access.daysLeft} {access.daysLeft === 1 ? "día" : "días"}</Badge> : <Badge tone="negative">Sin acceso</Badge>}
+            </div>
+            <div className="mt-5 flex items-baseline gap-1.5">
+              <span className="text-[40px] font-semibold tracking-tight tabular">{money(PLAN_PRICE)}</span>
+              <span className="text-muted">CLP / mes</span>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {isActive && endLabel ? <>Tu plan está pagado hasta el <b className="text-ink">{endLabel}</b>.</>
+                : access.kind === "trial" ? <>Tu prueba gratuita termina el <b className="text-ink">{fullDateLabel(toISODate(new Date(access.endsAt)))}</b>.</>
+                : "Transfiere para activar tu plan."}
+            </p>
+            <ul className="mt-6 space-y-2.5">
+              {FEATURES.map((f) => <li key={f} className="flex items-start gap-2.5 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-positive" />{f}</li>)}
+            </ul>
+          </Card>
+
+          <Card>
+            <CardHeader title="Mis avisos de pago" />
+            <div className="p-5 pt-3">
+              {loading ? <Skeleton className="h-16" /> : reports.length === 0 ? <p className="py-6 text-center text-sm text-muted">Todavía no has enviado avisos de transferencia.</p> : (
+                <ul className="divide-y divide-line">
+                  {reports.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                      <div><div className="font-medium tabular">{money(r.amount)}</div><div className="text-xs text-muted">Transferido el {dayLabel(r.transfer_date)}</div></div>
+                      <Badge tone={REPORT_STATUS[r.status].tone}>{REPORT_STATUS[r.status].label}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Card>
+        </div>
 
         <div className="space-y-6">
-          <Card className="p-6">
-            <h2 className="text-[15px] font-semibold">Estado de tu cuenta</h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between"><dt className="text-muted">Acceso</dt><dd className="font-medium">{access.kind === "active" ? "WORKY PRO" : access.kind === "trial" ? "Prueba gratuita" : "Sin acceso"}</dd></div>
-              {access.kind === "trial" && <div className="flex justify-between"><dt className="text-muted">La prueba termina</dt><dd>{fullDateLabel(toISODate(new Date(access.endsAt)))}</dd></div>}
-              {sub && <div className="flex justify-between"><dt className="text-muted">Proveedor</dt><dd>Mercado Pago</dd></div>}
-              {endLabel && <div className="flex justify-between"><dt className="text-muted">Período pagado hasta</dt><dd>{endLabel}</dd></div>}
-            </dl>
-            {canCancel && (
-              <Button variant="danger" size="sm" className="mt-6" onClick={cancel} loading={loading === "cancel"}>Cancelar suscripción</Button>
-            )}
-          </Card>
-          <Card className="p-6">
-            <div className="flex gap-3">
-              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-positive" />
-              <div className="text-sm text-ink-2">
-                <div className="font-medium text-ink">Pagos seguros</div>
-                El pago se procesa en Mercado Pago; WORKY nunca ve ni guarda los datos de tu tarjeta. Tu suscripción solo se activa cuando Mercado Pago confirma el pago.
-              </div>
+          <Card>
+            <CardHeader title="1. Transfiere a esta cuenta" />
+            <div className="p-5 pt-4">
+              {loading ? <Skeleton className="h-40" /> : !bankReady ? (
+                <Alert tone="neutral" title="Datos bancarios pendientes">Pronto verás aquí la cuenta para transferir. Si necesitas pagar ahora, contáctanos.</Alert>
+              ) : (
+                <dl className="divide-y divide-line rounded-xl border border-line text-sm">
+                  <Row label="Banco" value={bank!.bank} />
+                  <Row label="Tipo de cuenta" value={bank!.account_type} />
+                  <Row label="Número de cuenta" value={bank!.account_number} copy />
+                  <Row label="Titular" value={bank!.holder_name} />
+                  <Row label="RUT" value={bank!.holder_rut} copy />
+                  {bank!.email && <Row label="Correo" value={bank!.email} copy />}
+                  <Row label="Monto" value={money(PLAN_PRICE)} copy={String(PLAN_PRICE)} />
+                  <Row label="Comentario" value={email} copy hint="Escribe tu correo en el comentario de la transferencia" />
+                </dl>
+              )}
             </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="2. Avísanos que transferiste" description="Revisamos la transferencia y activamos tu plan por un mes." />
+            <form onSubmit={report} className="space-y-4 p-5">
+              {pending && <Alert tone="accent">Tienes un aviso en revisión. Te activaremos apenas confirmemos el pago.</Alert>}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Monto transferido (CLP)"><Input type="number" inputMode="numeric" min={1} step={1} required value={amount} onChange={(e) => setAmount(e.target.value)} className="tabular" /></Field>
+                <Field label="Fecha de la transferencia"><Input type="date" required max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+              </div>
+              <Field label="Comentario" hint="Opcional: banco de origen, nombre del titular, etc."><Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              <Button type="submit" loading={sending} disabled={!bankReady}><Send className="size-4" />Ya transferí</Button>
+            </form>
           </Card>
         </div>
       </div>
     </>
   );
 }
+
+function Row({ label, value, copy, hint }: { label: string; value: string; copy?: boolean | string; hint?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div className="min-w-0">
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd className="truncate font-medium text-ink">{value || "—"}</dd>
+        {hint && <div className="text-[11px] text-muted">{hint}</div>}
+      </div>
+      {copy && value && (
+        <button type="button" aria-label={`Copiar ${label.toLowerCase()}`}
+          onClick={async () => { try { await navigator.clipboard.writeText(typeof copy === "string" ? copy : value); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* sin permiso de portapapeles */ } }}
+          className="shrink-0 rounded-lg p-2 text-muted hover:bg-black/[0.05] hover:text-ink">
+          {done ? <Check className="size-4 text-positive" /> : <Copy className="size-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+

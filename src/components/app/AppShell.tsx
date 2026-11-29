@@ -6,12 +6,12 @@ import { LogOut, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
-import { NAV_ACCOUNT, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
+import { NAV_ACCOUNT, NAV_ADMIN, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
 
 export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number }
 
-export function AppShell({ children, userName, email, access }: {
-  children: React.ReactNode; userName: string; email: string; access: ShellAccess;
+export function AppShell({ children, userName, email, access, isAdmin = false }: {
+  children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -28,9 +28,10 @@ export function AppShell({ children, userName, email, access }: {
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 pb-4">
       <Group items={NAV_MAIN} pathname={pathname} label="Finanzas" />
       <Group items={NAV_LIFE} pathname={pathname} label="Organización" />
+      {isAdmin && <Group items={NAV_ADMIN} pathname={pathname} label="Administración" />}
       <Group items={NAV_ACCOUNT} pathname={pathname} label="Cuenta" />
       <div className="mt-auto space-y-3">
-        {access.kind === "trial" && (
+        {access.kind === "trial" && !isAdmin && (
           <Link href="/suscripcion" className="block rounded-xl border border-line bg-canvas p-3 text-[13px] transition hover:border-line-strong">
             <div className="font-medium text-ink">Prueba gratuita</div>
             <div className="mt-0.5 text-muted">Te quedan {access.daysLeft} {access.daysLeft === 1 ? "día" : "días"}. Activa WORKY PRO.</div>

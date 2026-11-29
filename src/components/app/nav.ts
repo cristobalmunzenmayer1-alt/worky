@@ -1,6 +1,6 @@
 import {
   ArrowDownRight, ArrowUpRight, ChartColumn, CalendarDays, CreditCard, LayoutDashboard,
-  ListChecks, ChartPie, PiggyBank, Settings, Target, type LucideIcon,
+  ListChecks, ChartPie, PiggyBank, Settings, Target, Users, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem { href: string; label: string; icon: LucideIcon }
@@ -17,6 +17,9 @@ export const NAV_LIFE: NavItem[] = [
   { href: "/calendario", label: "Calendario", icon: CalendarDays },
   { href: "/objetivos", label: "Objetivos", icon: Target },
   { href: "/habitos", label: "Hábitos y tareas", icon: ListChecks },
+];
+export const NAV_ADMIN: NavItem[] = [
+  { href: "/admin", label: "Clientes", icon: Users },
 ];
 export const NAV_ACCOUNT: NavItem[] = [
   { href: "/suscripcion", label: "Suscripción", icon: CreditCard },

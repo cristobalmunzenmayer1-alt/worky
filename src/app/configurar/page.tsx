@@ -11,8 +11,6 @@ export default function SetupPage() {
   const s = integrationStatus();
   const items = [
     { ok: s.supabase, name: "Supabase (obligatorio)", vars: "NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY" },
-    { ok: s.serviceRole, name: "Supabase service role (suscripciones)", vars: "SUPABASE_SERVICE_ROLE_KEY" },
-    { ok: s.payments && s.webhookSecret, name: "Mercado Pago", vars: "MERCADOPAGO_ACCESS_TOKEN, MERCADOPAGO_WEBHOOK_SECRET" },
   ];
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">

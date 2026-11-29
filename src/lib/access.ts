@@ -7,15 +7,13 @@ export type AccessState =
 
 /**
  * Regla de acceso (pura, compartida por middleware y servidor).
- * La suscripción solo cuenta como pagada si su estado fue escrito por el servidor
- * a partir de una confirmación verificada del proveedor de pagos.
+ * La suscripción solo la puede activar un administrador (función admin_set_access
+ * en la base de datos), después de verificar la transferencia bancaria.
  */
 export function computeAccess(sub: Subscription | null, userCreatedAt: string, trialDays: number, now = Date.now()): AccessState {
-  if (sub) {
-    const periodValid = sub.current_period_end ? new Date(sub.current_period_end).getTime() > now : false;
-    if (sub.status === "active" || (periodValid && sub.status !== "pending")) {
-      return { kind: "active", subscription: sub };
-    }
+  // Activa solo si el administrador la activó y el período pagado sigue vigente.
+  if (sub && sub.status === "active" && (!sub.current_period_end || new Date(sub.current_period_end).getTime() > now)) {
+    return { kind: "active", subscription: sub };
   }
   const trialEnd = new Date(userCreatedAt).getTime() + trialDays * 86_400_000;
   if (trialEnd > now) {
@@ -30,5 +28,5 @@ export function computeAccess(sub: Subscription | null, userCreatedAt: string, t
 }
 
 /** Rutas a las que se puede entrar aunque la suscripción no esté activa. */
-export const ALWAYS_ALLOWED = ["/suscripcion", "/configuracion", "/restablecer", "/api/subscription"];
+export const ALWAYS_ALLOWED = ["/suscripcion", "/configuracion", "/restablecer", "/admin"];
 export const isAlwaysAllowed = (p: string) => ALWAYS_ALLOWED.some((x) => p === x || p.startsWith(x + "/"));

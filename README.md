@@ -15,7 +15,7 @@ WORKY es una plataforma SaaS de organización personal: gastos, ingresos, presup
 | Estilos | Tailwind CSS 4 · fuente Geist · iconos Lucide |
 | Gráficos | Recharts |
 | Datos y auth | Supabase (PostgreSQL + Auth + RLS) |
-| Pagos | Mercado Pago (suscripciones / preapproval) |
+| Pagos | Transferencia bancaria con aprobación manual desde el panel de administración |
 | Hosting | Vercel |
 
 ## Estructura
@@ -28,13 +28,11 @@ src/
     auth/callback/           Confirmación de correo y recuperación (PKCE)
     (app)/                   Rutas privadas: dashboard, gastos, ingresos, presupuestos,
                              ahorros, calendario, objetivos, habitos, estadisticas,
-                             configuracion, suscripcion
-    api/subscription/        checkout y cancelación
-    api/webhooks/mercadopago Webhook firmado de Mercado Pago
+                             configuracion, suscripcion, admin (panel de clientes)
     configurar/              Estado de integraciones (sin secretos)
   components/                UI, gráficos, shell de la app
   hooks/useCollection.ts     CRUD genérico protegido por RLS
-  lib/                       finanzas, fechas, acceso, Supabase, Mercado Pago
+  lib/                       finanzas, fechas, acceso, Supabase
   middleware.ts              Sesión, rutas privadas y control por suscripción
 supabase/migrations/         Esquema SQL + políticas RLS
 ```
@@ -56,9 +54,6 @@ Comandos útiles: `npm run typecheck`, `npm run build`.
 | `NEXT_PUBLIC_SUPABASE_URL` | cliente + servidor | Sí | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente + servidor | Sí | Clave pública (`sb_publishable_…`). Segura en el navegador gracias a RLS |
 | `NEXT_PUBLIC_APP_URL` | cliente + servidor | Recomendada | URL pública, p. ej. `https://worky.vercel.app` |
-| `SUPABASE_SERVICE_ROLE_KEY` | **solo servidor** | Para pagos | Clave secreta. Solo la usan el checkout y el webhook |
-| `MERCADOPAGO_ACCESS_TOKEN` | **solo servidor** | Para pagos | Access token de producción de Mercado Pago Chile |
-| `MERCADOPAGO_WEBHOOK_SECRET` | **solo servidor** | Para pagos | Clave secreta de firma de webhooks |
 | `TRIAL_DAYS` | servidor + middleware | No | Días de prueba gratuita (por defecto 7) |
 
 Ningún secreto se expone al navegador: solo las variables `NEXT_PUBLIC_*` llegan al cliente.
@@ -67,18 +62,19 @@ Ningún secreto se expone al navegador: solo las variables `NEXT_PUBLIC_*` llega
 
 La migración `supabase/migrations/20261129000001_init.sql` crea:
 
-`profiles`, `expenses`, `incomes`, `budgets`, `savings_goals`, `savings_contributions`, `events`, `goals`, `habits`, `habit_logs`, `tasks`, `subscriptions`, `payment_events`.
+`profiles`, `expenses`, `incomes`, `budgets`, `savings_goals`, `savings_contributions`, `events`, `goals`, `habits`, `habit_logs`, `tasks`, `subscriptions`, `admins`, `bank_details`, `payment_reports`.
 
 Seguridad:
 
 - **RLS activado en todas las tablas.** Cada usuario solo puede leer y escribir sus filas (`auth.uid() = user_id`).
 - Las tablas hijas (`savings_contributions`, `habit_logs`) además verifican que el registro padre sea del mismo usuario.
-- `subscriptions`: el usuario solo puede **leer** la suya. Escribirla solo es posible con la service role (webhook verificado).
-- `payment_events`: sin acceso para usuarios (auditoría de webhooks).
+- `subscriptions`: el usuario solo puede **leer** la suya. Solo un administrador puede cambiarla, a través de funciones de la base de datos que verifican `is_admin()`.
+- `payment_reports`: el cliente solo crea avisos propios en estado `pending`; no puede aprobarlos.
+- `bank_details`: lectura para usuarios autenticados; edición solo para administradores.
 - Restricciones `CHECK` para montos positivos, categorías válidas y rangos.
 - Un trigger crea el perfil al registrarse.
 
-Para aplicarla en otro proyecto: pega el SQL en *SQL Editor* de Supabase o usa `supabase db push`.
+Las migraciones están en `supabase/migrations/` (aplícalas en orden). Para aplicarlas en otro proyecto: pega el SQL en *SQL Editor* de Supabase o usa `supabase db push`.
 
 ### Configuración de Auth en Supabase (obligatoria)
 
@@ -89,29 +85,34 @@ En **Authentication → URL Configuration**:
 
 Sin esto, los enlaces de confirmación de correo y recuperación de contraseña apuntarán a `localhost`.
 
-## Suscripciones (Mercado Pago)
+## Suscripciones por transferencia bancaria
 
 Flujo:
 
-1. El usuario pulsa **Suscribirme** → `POST /api/subscription/checkout` crea una *preapproval* de $9.999 CLP/mes y redirige a Mercado Pago. Se guarda como `pending`.
-2. Al volver a WORKY **no se activa nada**: la página indica que se está esperando la confirmación.
-3. Mercado Pago envía un webhook a `/api/webhooks/mercadopago`:
-   - Se verifica la firma `x-signature` (HMAC-SHA256 con `MERCADOPAGO_WEBHOOK_SECRET`) y la antigüedad del aviso.
-   - No se confía en el contenido: se **vuelve a consultar** la preapproval o el pago en la API de Mercado Pago.
-   - Se valida el monto ($9.999 CLP) y se actualiza `subscriptions` con el estado real.
-4. `POST /api/subscription/cancel` cancela en Mercado Pago y sincroniza el estado informado por el proveedor. El acceso se mantiene hasta el fin del período pagado.
+1. Cada cuenta nueva tiene `TRIAL_DAYS` días de prueba gratuita.
+2. En **Suscripción**, el cliente ve los datos bancarios y el monto ($9.999), transfiere y pulsa **Ya transferí**. Esto crea un aviso de pago `pending`.
+3. El administrador abre **Clientes** (`/admin`), confirma en su banco que llegó la transferencia y pulsa **Aprobar y activar 1 mes**.
+4. Cuando vence el mes, el cliente queda sin acceso (solo ve Suscripción y Configuración) hasta su siguiente pago.
 
-Control de acceso (middleware, en cada navegación): acceso completo con suscripción `active` o con un período pagado vigente; si no, prueba gratuita de `TRIAL_DAYS` días desde el registro; si terminó, solo se puede entrar a Suscripción y Configuración.
+Desde el panel **Clientes** el administrador además puede:
 
-### Activar pagos
+- ver métricas: clientes, activos, en prueba, vencidos e ingreso mensual estimado;
+- **Activar 1 mes** o **Sumar 1 mes** manualmente (se acumula sobre el período vigente);
+- **Desactivar** a un cliente (pierde el acceso de inmediato);
+- editar los **datos bancarios** que ven los clientes.
 
-1. Crea una aplicación en [Mercado Pago Developers](https://www.mercadopago.cl/developers) con tu cuenta de vendedor de Chile.
-2. Copia el **Access Token de producción** → `MERCADOPAGO_ACCESS_TOKEN`.
-3. En *Webhooks*, configura la URL `https://TU-DOMINIO/api/webhooks/mercadopago` con los eventos **Planes y suscripciones** (`subscription_preapproval`, `subscription_authorized_payment`). Copia la **clave secreta** → `MERCADOPAGO_WEBHOOK_SECRET`.
-4. Copia la **service role key** de Supabase (*Project Settings → API keys → secret*) → `SUPABASE_SERVICE_ROLE_KEY`.
-5. Vuelve a desplegar.
+Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
 
-> Las suscripciones de Mercado Pago requieren que el correo del pagador sea una cuenta de Mercado Pago; prueba con usuarios de prueba antes de pasar a producción.
+### Agregar un administrador
+
+En el *SQL Editor* de Supabase:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'correo@ejemplo.com';
+```
+
+Los administradores nunca quedan bloqueados por la prueba gratuita.
 
 ## Datos de demostración
 
@@ -120,5 +121,5 @@ En **Configuración → Datos de demostración** cada usuario puede cargar regis
 ## Despliegue en Vercel
 
 1. Importa el repositorio en Vercel (framework: Next.js, sin configuración extra).
-2. Agrega las variables de entorno de la tabla anterior.
+2. Agrega las variables de entorno de la tabla anterior (solo las de Supabase son obligatorias).
 3. Despliega y actualiza las URLs de Auth en Supabase con el dominio final.

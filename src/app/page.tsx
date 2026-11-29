@@ -28,7 +28,7 @@ const INCLUDED = [
 
 const FAQ = [
   { q: "¿Hay un período de prueba?", a: "Sí. Al crear tu cuenta tienes unos días de prueba gratuita con todas las funciones. Después, WORKY PRO cuesta $9.999 CLP al mes." },
-  { q: "¿Cómo se paga?", a: "La suscripción se paga mensualmente a través de Mercado Pago. WORKY nunca ve ni almacena los datos de tu tarjeta." },
+  { q: "¿Cómo se paga?", a: "Por transferencia bancaria mensual. En la sección Suscripción verás los datos de la cuenta; cuando transfieras, avísanos desde la app y activamos tu plan." },
   { q: "¿Mis datos están seguros?", a: "Cada cuenta está aislada a nivel de base de datos: nadie más puede ver ni modificar tu información." },
 ];
 
@@ -161,7 +161,7 @@ export default async function Landing() {
               <Link href={loggedIn ? "/suscripcion" : "/registro"} className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-medium text-white shadow-soft transition hover:bg-ink/90">
                 {loggedIn ? "Suscribirme" : "Crear cuenta y suscribirme"} <ArrowRight className="size-4" />
               </Link>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted"><ShieldCheck className="size-3.5" />Pago seguro con Mercado Pago</p>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted"><ShieldCheck className="size-3.5" />Pago mensual por transferencia bancaria</p>
             </div>
           </div>
         </section>

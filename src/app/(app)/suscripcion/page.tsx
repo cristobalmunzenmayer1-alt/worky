@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess } from "@/lib/subscription";
-import { integrationStatus } from "@/lib/env";
 import { SubscriptionView } from "./SubscriptionView";
 
 export const metadata: Metadata = { title: "Suscripción" };
@@ -14,13 +13,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!user) redirect("/login");
   const access = await getAccess(supabase, user.id, user.created_at);
   const sp = await searchParams;
-  const st = integrationStatus();
-  return (
-    <SubscriptionView
-      access={access}
-      paymentsReady={st.payments && st.serviceRole}
-      returned={sp.retorno === "1"}
-      required={sp.estado === "requerida"}
-    />
-  );
+  return <SubscriptionView access={access} email={user.email ?? ""} required={sp.estado === "requerida"} />;
 }

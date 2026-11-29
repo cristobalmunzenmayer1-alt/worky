@@ -50,3 +50,18 @@ export interface Subscription {
 export interface Profile {
   id: string; full_name: string | null; currency: string; created_at: string; updated_at: string;
 }
+
+export interface BankDetails {
+  id: number; bank: string; account_type: string; account_number: string;
+  holder_name: string; holder_rut: string; email: string; updated_at: string;
+}
+export type PaymentReportStatus = "pending" | "approved" | "rejected";
+export interface PaymentReport {
+  id: string; user_id: string; amount: number; transfer_date: string; note: string;
+  status: PaymentReportStatus; reviewed_at: string | null; created_at: string;
+}
+export interface AdminClient {
+  user_id: string; email: string; full_name: string | null; created_at: string;
+  status: SubscriptionStatus | null; current_period_end: string | null; is_admin: boolean;
+  last_report_at: string | null; pending_reports: number; total_approved: number;
+}

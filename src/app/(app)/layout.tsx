@@ -13,9 +13,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: profile }, access] = await Promise.all([
+  const [{ data: profile }, access, { data: isAdmin }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     getAccess(supabase, user.id, user.created_at),
+    supabase.rpc("is_admin"),
   ]);
 
   return (
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userName={profile?.full_name ?? ""}
       email={user.email ?? ""}
       access={{ kind: access.kind, daysLeft: access.kind === "trial" ? access.daysLeft : undefined }}
+      isAdmin={Boolean(isAdmin)}
     >
       {children}
     </AppShell>
