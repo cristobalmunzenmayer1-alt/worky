@@ -2,7 +2,7 @@
   "name": "worky",
   "version": "1.0.0",
   "private": true,
-  "description": "WORKY \u2014 Tu vida, tus finanzas, todo en orden.",
+  "description": "WORKY — Tu vida, tus finanzas, todo en orden.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +13,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "geist": "^1.9.2",
@@ -22,8 +21,7 @@
     "react": "19.2",
     "react-dom": "19.2",
     "recharts": "^3.11.2",
-    "server-only": "^0.0.1",
-    "zod": "^4.6.7"
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

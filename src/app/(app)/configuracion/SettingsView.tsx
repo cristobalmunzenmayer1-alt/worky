@@ -6,7 +6,7 @@ import { Alert, Button, Card, CardHeader, Field, Input, PageHeader } from "@/com
 import { createClient } from "@/lib/supabase/client";
 import { loadDemoData, removeDemoData } from "@/lib/demo";
 
-interface Status { supabase: boolean; serviceRole: boolean; ai: boolean; payments: boolean; webhookSecret: boolean }
+interface Status { supabase: boolean; serviceRole: boolean; payments: boolean; webhookSecret: boolean }
 
 export function SettingsView({ email, fullName, userId, status }: { email: string; fullName: string; userId: string; status: Status }) {
   const router = useRouter();
@@ -26,7 +26,6 @@ export function SettingsView({ email, fullName, userId, status }: { email: strin
   const integrations = [
     { label: "Base de datos y autenticación (Supabase)", ok: status.supabase },
     { label: "Procesamiento seguro de suscripciones (service role)", ok: status.serviceRole },
-    { label: "WORKY AI (API de IA)", ok: status.ai },
     { label: "Pagos con Mercado Pago", ok: status.payments },
     { label: "Firma de webhooks de Mercado Pago", ok: status.webhookSecret },
   ];

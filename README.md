@@ -2,7 +2,7 @@
 
 **Tu vida, tus finanzas, todo en orden.**
 
-WORKY es una plataforma SaaS de organización personal: gastos, ingresos, presupuestos, ahorros, calendario, objetivos, hábitos y tareas en un solo lugar, con un asistente de IA (WORKY AI) que responde sobre los datos reales del usuario.
+WORKY es una plataforma SaaS de organización personal: gastos, ingresos, presupuestos, ahorros, calendario, objetivos, hábitos y tareas en un solo lugar.
 
 - Idioma: español · Moneda: CLP
 - Plan único: **WORKY PRO — $9.999 CLP/mes** (con prueba gratuita configurable)
@@ -15,7 +15,6 @@ WORKY es una plataforma SaaS de organización personal: gastos, ingresos, presup
 | Estilos | Tailwind CSS 4 · fuente Geist · iconos Lucide |
 | Gráficos | Recharts |
 | Datos y auth | Supabase (PostgreSQL + Auth + RLS) |
-| IA | API de Anthropic (Claude) vía `@anthropic-ai/sdk`, solo en el servidor |
 | Pagos | Mercado Pago (suscripciones / preapproval) |
 | Hosting | Vercel |
 
@@ -28,15 +27,14 @@ src/
     (auth)/                  login, registro, recuperar, restablecer
     auth/callback/           Confirmación de correo y recuperación (PKCE)
     (app)/                   Rutas privadas: dashboard, gastos, ingresos, presupuestos,
-                             ahorros, calendario, objetivos, habitos, estadisticas, ai,
+                             ahorros, calendario, objetivos, habitos, estadisticas,
                              configuracion, suscripcion
-    api/ai/                  WORKY AI (servidor)
     api/subscription/        checkout y cancelación
     api/webhooks/mercadopago Webhook firmado de Mercado Pago
     configurar/              Estado de integraciones (sin secretos)
   components/                UI, gráficos, shell de la app
   hooks/useCollection.ts     CRUD genérico protegido por RLS
-  lib/                       finanzas, fechas, acceso, Supabase, Mercado Pago, IA
+  lib/                       finanzas, fechas, acceso, Supabase, Mercado Pago
   middleware.ts              Sesión, rutas privadas y control por suscripción
 supabase/migrations/         Esquema SQL + políticas RLS
 ```
@@ -59,8 +57,6 @@ Comandos útiles: `npm run typecheck`, `npm run build`.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente + servidor | Sí | Clave pública (`sb_publishable_…`). Segura en el navegador gracias a RLS |
 | `NEXT_PUBLIC_APP_URL` | cliente + servidor | Recomendada | URL pública, p. ej. `https://worky.vercel.app` |
 | `SUPABASE_SERVICE_ROLE_KEY` | **solo servidor** | Para pagos | Clave secreta. Solo la usan el checkout y el webhook |
-| `ANTHROPIC_API_KEY` | **solo servidor** | Para WORKY AI | Sin ella, WORKY AI muestra un aviso y el resto funciona |
-| `AI_MODEL` | solo servidor | No | Modelo de Claude (por defecto `claude-opus-5-5`) |
 | `MERCADOPAGO_ACCESS_TOKEN` | **solo servidor** | Para pagos | Access token de producción de Mercado Pago Chile |
 | `MERCADOPAGO_WEBHOOK_SECRET` | **solo servidor** | Para pagos | Clave secreta de firma de webhooks |
 | `TRIAL_DAYS` | servidor + middleware | No | Días de prueba gratuita (por defecto 7) |
@@ -92,16 +88,6 @@ En **Authentication → URL Configuration**:
 - **Redirect URLs**: agrega `https://worky-xxx.vercel.app/**` y `http://localhost:3000/**`.
 
 Sin esto, los enlaces de confirmación de correo y recuperación de contraseña apuntarán a `localhost`.
-
-## WORKY AI
-
-`POST /api/ai` (requiere sesión):
-
-1. Lee los datos del usuario **con su propia sesión** (RLS garantiza que solo son suyos).
-2. Calcula agregados (totales, categorías, presupuestos, metas, comparación de meses).
-3. Llama a Claude con un prompt de sistema que prohíbe inventar datos.
-
-La clave nunca sale del servidor. Si falta `ANTHROPIC_API_KEY`, la página muestra un estado informativo.
 
 ## Suscripciones (Mercado Pago)
 

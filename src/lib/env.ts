@@ -24,7 +24,6 @@ export function integrationStatus() {
   return {
     supabase: isSupabaseConfigured(),
     serviceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
-    ai: Boolean(process.env.ANTHROPIC_API_KEY),
     payments: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
     webhookSecret: Boolean(process.env.MERCADOPAGO_WEBHOOK_SECRET),
   };

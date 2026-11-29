@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowDownRight, ArrowRight, CalendarDays, ChartColumn, Check, ChartPie, ListChecks, PiggyBank, ShieldCheck, Sparkles, Target,
+  ArrowDownRight, ArrowRight, CalendarDays, ChartColumn, Check, ChartPie, ListChecks, PiggyBank, ShieldCheck, Target,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/server";
@@ -16,12 +16,11 @@ const FEATURES = [
   { icon: Target, title: "Objetivos", text: "Organiza tus metas personales por estado, con fecha y avance." },
   { icon: ListChecks, title: "Hábitos y tareas", text: "Construye rutinas, marca pendientes y revisa tu progreso semanal." },
   { icon: ChartColumn, title: "Estadísticas", text: "Evolución mensual, gastos por categoría y comparación entre meses." },
-  { icon: Sparkles, title: "WORKY AI", text: "Pregunta en lenguaje natural y recibe respuestas basadas en tus datos reales." },
 ];
 
 const INCLUDED = [
   "Todos los módulos, sin límites",
-  "WORKY AI incluido",
+  "Presupuestos con alertas automáticas",
   "Tus datos privados y protegidos",
   "Funciona en computador, tablet y celular",
   "Cancela cuando quieras",
@@ -31,7 +30,6 @@ const FAQ = [
   { q: "¿Hay un período de prueba?", a: "Sí. Al crear tu cuenta tienes unos días de prueba gratuita con todas las funciones. Después, WORKY PRO cuesta $9.999 CLP al mes." },
   { q: "¿Cómo se paga?", a: "La suscripción se paga mensualmente a través de Mercado Pago. WORKY nunca ve ni almacena los datos de tu tarjeta." },
   { q: "¿Mis datos están seguros?", a: "Cada cuenta está aislada a nivel de base de datos: nadie más puede ver ni modificar tu información." },
-  { q: "¿WORKY AI inventa información?", a: "No. WORKY AI responde solo con los registros que tú ingresaste. Si algo no está registrado, te lo dice." },
 ];
 
 export default async function Landing() {
@@ -48,7 +46,6 @@ export default async function Landing() {
           <Logo />
           <nav className="hidden items-center gap-8 text-sm text-ink-2 md:flex">
             <a href="#funciones" className="hover:text-ink">Funciones</a>
-            <a href="#ai" className="hover:text-ink">WORKY AI</a>
             <a href="#precio" className="hover:text-ink">Precio</a>
             <a href="#faq" className="hover:text-ink">Preguntas</a>
           </nav>
@@ -67,10 +64,7 @@ export default async function Landing() {
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-4 pb-20 pt-20 sm:px-8 sm:pt-28">
           <div className="mx-auto max-w-3xl text-center animate-fade-in">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-2 shadow-soft">
-              <Sparkles className="size-3.5 text-accent" /> Ahora con WORKY AI
-            </span>
-            <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[64px]">
+            <h1 className=" text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[64px]">
               Tu vida, tus finanzas,<br className="hidden sm:block" /> <span className="text-muted">todo en orden.</span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-ink-2">
@@ -131,44 +125,16 @@ export default async function Landing() {
           <div className="mx-auto max-w-6xl px-4 sm:px-8">
             <div className="max-w-2xl">
               <h2 className="text-[32px] font-semibold tracking-[-0.025em] sm:text-[40px]">Todo lo que necesitas. Nada que sobre.</h2>
-              <p className="mt-4 text-[17px] text-ink-2">Ocho módulos que trabajan juntos: lo que registras en uno se refleja automáticamente en tu dashboard y tus estadísticas.</p>
+              <p className="mt-4 text-[17px] text-ink-2">Siete módulos que trabajan juntos: lo que registras en uno se refleja automáticamente en tu dashboard y tus estadísticas.</p>
             </div>
             <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="bg-surface p-6 transition hover:bg-canvas">
+                <div key={title} className="bg-surface p-6 transition hover:bg-canvas sm:first:col-span-2">
                   <Icon className="size-5 text-ink" strokeWidth={1.75} />
                   <h3 className="mt-5 text-[15px] font-semibold">{title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted">{text}</p>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* AI */}
-        <section id="ai" className="py-24">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-8 lg:grid-cols-2">
-            <div>
-              <span className="inline-flex items-center gap-2 text-sm font-medium text-accent"><Sparkles className="size-4" />WORKY AI</span>
-              <h2 className="mt-3 text-[32px] font-semibold tracking-[-0.025em] sm:text-[40px]">Pregunta. Entiende. Decide mejor.</h2>
-              <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
-                WORKY AI analiza tus registros reales para explicarte en qué gastas más, cómo va tu presupuesto y cuánto necesitas ahorrar para tus metas. Nunca inventa datos.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-[15px]">
-                {["¿En qué gasté más este mes?", "¿Cuánto puedo gastar todavía?", "¿Cómo se compara este mes con el anterior?"].map((q) => (
-                  <li key={q} className="flex items-center gap-2.5 text-ink-2"><Check className="size-4 text-positive" />{q}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="rounded-[20px] border border-line bg-surface p-6 shadow-lift" aria-hidden="true">
-              <div className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-sm text-white">¿En qué gasté más este mes?</div>
-              <div className="mt-4 flex gap-3">
-                <div className="grid size-7 shrink-0 place-items-center rounded-lg bg-ink text-white"><Sparkles className="size-3.5" /></div>
-                <div className="text-sm leading-relaxed text-ink-2">
-                  Tu mayor gasto fue <b className="text-ink">Alimentación</b>, que representa el 38% de tus gastos del mes. Te quedan <b className="text-ink">$42.000</b> de tu presupuesto en esa categoría…
-                  <div className="mt-2 text-[11px] text-faint">Ejemplo ilustrativo</div>
-                </div>
-              </div>
             </div>
           </div>
         </section>

@@ -13,7 +13,6 @@ const FEATURES = [
   "Calendario de pagos y recordatorios",
   "Objetivos personales, hábitos y tareas",
   "Estadísticas y comparación entre meses",
-  "WORKY AI, tu asistente financiero",
 ];
 
 const STATUS_LABEL: Record<string, { label: string; tone: "positive" | "warning" | "negative" | "neutral" }> = {

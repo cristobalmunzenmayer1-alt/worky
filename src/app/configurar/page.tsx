@@ -12,7 +12,6 @@ export default function SetupPage() {
   const items = [
     { ok: s.supabase, name: "Supabase (obligatorio)", vars: "NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY" },
     { ok: s.serviceRole, name: "Supabase service role (suscripciones)", vars: "SUPABASE_SERVICE_ROLE_KEY" },
-    { ok: s.ai, name: "WORKY AI", vars: "ANTHROPIC_API_KEY" },
     { ok: s.payments && s.webhookSecret, name: "Mercado Pago", vars: "MERCADOPAGO_ACCESS_TOKEN, MERCADOPAGO_WEBHOOK_SECRET" },
   ];
   return (

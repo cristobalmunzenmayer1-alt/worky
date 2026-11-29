@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "WORKY — Tu vida, tus finanzas, todo en orden.", template: "%s · WORKY" },
   description:
-    "WORKY reúne gastos, ingresos, presupuestos, ahorros, objetivos, hábitos y tareas en un solo lugar. Con WORKY AI para entender tus finanzas.",
+    "WORKY reúne gastos, ingresos, presupuestos, ahorros, objetivos, hábitos y tareas en un solo lugar.",
   applicationName: "WORKY",
 };
 
