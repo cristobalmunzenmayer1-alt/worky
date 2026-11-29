@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Search, Users, X } from "lucide-react";
+import { Check, Search, Trash2, Users, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Stat } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { dayLabel, fullDateLabel, toISODate } from "@/lib/dates";
@@ -42,6 +43,8 @@ export function AdminView({ trialDays }: { trialDays: number }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"" | Kind>("");
   const [now] = useState(() => Date.now());
+  const [toDelete, setToDelete] = useState<AdminClient | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const sb = createClient();
@@ -86,6 +89,7 @@ export function AdminView({ trialDays }: { trialDays: number }) {
     <>
       <PageHeader title="Clientes" description="Revisa transferencias y administra el acceso de cada cliente." />
       {error && <div className="mb-4"><Alert tone="negative">{error}</Alert></div>}
+      {notice && <div className="mb-4"><Alert tone="positive">{notice}</Alert></div>}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {loading ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[110px] rounded-[14px]" />) : <>
@@ -161,6 +165,9 @@ export function AdminView({ trialDays }: { trialDays: number }) {
                       {kind !== "disabled" && (
                         <Button size="sm" variant="danger" loading={busy === `deactivate-${c.user_id}`} onClick={() => setAccess(c, "deactivate")}>Desactivar</Button>
                       )}
+                      <Button size="sm" variant="ghost" className="text-negative hover:bg-negative-soft" onClick={() => { setNotice(null); setToDelete(c); }} aria-label={`Eliminar a ${c.email}`} title="Eliminar cuenta">
+                        <Trash2 className="size-4" />
+                      </Button>
                     </div>
                   )}
                 </li>
@@ -171,6 +178,12 @@ export function AdminView({ trialDays }: { trialDays: number }) {
       </Card>
 
       {bank && <BankForm initial={bank} onSaved={load} />}
+
+      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Eliminar cuenta permanentemente"
+        description="Esta acción no se puede deshacer.">
+        {toDelete && <DeleteForm client={toDelete} onCancel={() => setToDelete(null)}
+          onDeleted={async () => { const email = toDelete.email; await load(); setToDelete(null); setNotice(`Se eliminó la cuenta de ${email}.`); }} />}
+      </Modal>
     </>
   );
 }
@@ -215,5 +228,37 @@ function BankForm({ initial, onSaved }: { initial: BankDetails; onSaved: () => v
         <Button type="submit" loading={saving}>Guardar datos bancarios</Button>
       </form>
     </Card>
+  );
+}
+
+function DeleteForm({ client, onCancel, onDeleted }: { client: AdminClient; onCancel: () => void; onDeleted: () => void }) {
+  const [typed, setTyped] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const match = typed.trim().toLowerCase() === client.email.toLowerCase();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!match) return;
+    setDeleting(true); setError(null);
+    const { error } = await createClient().rpc("admin_delete_user", { p_user: client.user_id });
+    if (error) { setError(error.message); setDeleting(false); return; }
+    onDeleted();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {error && <Alert tone="negative">{error}</Alert>}
+      <div className="text-sm text-ink-2">
+        Se borrará la cuenta de <b className="text-ink">{client.full_name || client.email}</b> y <b className="text-ink">todos sus datos</b>: gastos, ingresos, presupuestos, ahorros, calendario, objetivos, hábitos, tareas, avisos de pago y suscripción. Podrá volver a registrarse con el mismo correo como cuenta nueva.
+      </div>
+      <Field label={`Escribe ${client.email} para confirmar`}>
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" placeholder={client.email} />
+      </Field>
+      <div className="flex justify-end gap-2 pt-2">
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" variant="danger" disabled={!match} loading={deleting}><Trash2 className="size-4" />Eliminar para siempre</Button>
+      </div>
+    </form>
   );
 }

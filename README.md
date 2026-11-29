@@ -99,9 +99,10 @@ Desde el panel **Clientes** el administrador además puede:
 - ver métricas: clientes, activos, en prueba, vencidos e ingreso mensual estimado;
 - **Activar 1 mes** o **Sumar 1 mes** manualmente (se acumula sobre el período vigente);
 - **Desactivar** a un cliente (pierde el acceso de inmediato);
+- **Eliminar** permanentemente la cuenta de un cliente y todos sus datos (hay que escribir su correo para confirmar; los administradores no se pueden eliminar);
 - editar los **datos bancarios** que ven los clientes.
 
-Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
+Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`, `admin_delete_user`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
 
 ### Agregar un administrador
 
