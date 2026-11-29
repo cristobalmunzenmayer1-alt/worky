@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { fetchAll } from "@/lib/supabase/fetch-all";
+import { fetchAll, type QueryFilter } from "@/lib/supabase/fetch-all";
 
 type Row = { id: string };
 
@@ -9,15 +9,20 @@ type Row = { id: string };
  * CRUD genérico sobre una tabla del usuario. La seguridad la garantiza RLS en la
  * base de datos: aunque se manipule el cliente, solo se accede a filas propias.
  */
-export function useCollection<T extends Row>(table: string, order: { column: string; ascending?: boolean } = { column: "created_at" }) {
+export function useCollection<T extends Row>(
+  table: string,
+  order: { column: string; ascending?: boolean } = { column: "created_at" },
+  /** Filtro opcional en el servidor; `filterKey` debe cambiar cuando cambie el filtro. */
+  filter?: { apply: QueryFilter; key: string },
+) {
   const [rows, setRows] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const orderKey = `${order.column}:${order.ascending ? "asc" : "desc"}`;
+  const orderKey = `${order.column}:${order.ascending ? "asc" : "desc"}:${filter?.key ?? ""}`;
 
   const reload = useCallback(async () => {
     try {
-      const data = await fetchAll<T>(createClient(), table, order);
+      const data = await fetchAll<T>(createClient(), table, order, filter?.apply);
       setRows(data);
       setError(null);
     } catch (e) {

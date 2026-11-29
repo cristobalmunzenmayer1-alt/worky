@@ -55,6 +55,11 @@ Comandos útiles: `npm run typecheck`, `npm run build`.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente + servidor | Sí | Clave pública (`sb_publishable_…`). Segura en el navegador gracias a RLS |
 | `NEXT_PUBLIC_APP_URL` | cliente + servidor | Recomendada | URL pública, p. ej. `https://worky.vercel.app` |
 | `TRIAL_DAYS` | servidor + middleware | No | Días de prueba gratuita (por defecto 7) |
+| `CRON_SECRET` | **solo servidor** | Para recordatorios | Secreto de la tarea diaria. Su hash está en `private.cron_config` |
+| `GMAIL_USER` | **solo servidor** | Para recordatorios | Cuenta de Gmail que envía los recordatorios |
+| `GMAIL_APP_PASSWORD` | **solo servidor** | Para recordatorios | Contraseña de aplicación de Google (16 caracteres) |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | cliente + servidor | Recomendada | Correo de contacto que aparece en Términos y Privacidad |
+| `GOOGLE_SITE_VERIFICATION` | servidor | No | Código de verificación de Google Search Console |
 
 Ningún secreto se expone al navegador: solo las variables `NEXT_PUBLIC_*` llegan al cliente.
 
@@ -114,6 +119,20 @@ select id from auth.users where email = 'correo@ejemplo.com';
 ```
 
 Los administradores nunca quedan bloqueados por la prueba gratuita.
+
+## Recordatorios de pago
+
+- **En la app:** cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso con el enlace para pagar.
+- **Desde el panel:** el filtro *Por vencer* y los botones **Recordar** (correo con el mensaje listo) y **WhatsApp** (si el cliente dejó su teléfono).
+- **Automático:** `vercel.json` programa `/api/cron/reminders` todos los días a las 13:00 UTC. Envía un correo cuando la prueba o el plan vence en ≤3 días y otro si venció hace ≤7 días (una vez por vencimiento, registrado en `reminder_log`). Requiere `GMAIL_USER` y `GMAIL_APP_PASSWORD`; sin ellas la tarea no envía nada.
+
+## Escalabilidad
+
+Los totales y gráficos se calculan en PostgreSQL (`finance_totals`, `finance_monthly`, `savings_progress`, con `security invoker` y RLS), así que las páginas no descargan el historial completo. Gastos, ingresos, presupuestos y hábitos piden solo el período visible. El panel de clientes pagina en el servidor (25 por página).
+
+## Google (SEO)
+
+`robots.txt`, `sitemap.xml`, imagen para compartir (`/opengraph-image`) y datos estructurados `SoftwareApplication` se generan automáticamente con la URL de `NEXT_PUBLIC_APP_URL`.
 
 ## Datos de demostración
 

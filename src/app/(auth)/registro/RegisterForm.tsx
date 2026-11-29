@@ -6,11 +6,13 @@ import { MailCheck } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
+import { normalizePhone } from "@/lib/phone";
 
 export function RegisterForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function RegisterForm() {
       email: email.trim(),
       password,
       options: {
-        data: { full_name: name.trim() },
+        data: { full_name: name.trim(), phone: normalizePhone(phone) },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
       },
     });
@@ -58,12 +60,19 @@ export function RegisterForm() {
         <Field label="Correo electrónico">
           <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.cl" />
         </Field>
+        <Field label="Teléfono (opcional)" hint="Para avisarte por WhatsApp cuando se acerque tu fecha de pago.">
+          <Input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+56 9 1234 5678" maxLength={20} />
+        </Field>
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
           <Input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <Button type="submit" className="w-full" loading={loading}>Crear cuenta</Button>
-        <p className="text-center text-xs text-muted">Incluye prueba gratuita. Luego, WORKY PRO a $9.999 CLP/mes.</p>
+        <p className="text-center text-xs text-muted">
+          Incluye prueba gratuita. Luego, WORKY PRO a $9.999 CLP/mes. Al crear tu cuenta aceptas los{" "}
+          <Link href="/terminos" className="underline">Términos</Link> y la <Link href="/privacidad" className="underline">Política de privacidad</Link>.
+        </p>
       </form>
     </AuthCard>
   );
 }
+

@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, Menu, X } from "lucide-react";
+import { ArrowRight, Clock, LogOut, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { NAV_ACCOUNT, NAV_ADMIN, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
 
-export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number }
+export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number; endsAt?: string }
 
 export function AppShell({ children, userName, email, access, isAdmin = false }: {
   children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean;
@@ -84,7 +84,12 @@ export function AppShell({ children, userName, email, access, isAdmin = false }:
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-10 animate-fade-in">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-10 animate-fade-in">
+        {!isAdmin && access.kind !== "locked" && access.daysLeft !== undefined && access.daysLeft <= 5 && pathname !== "/suscripcion" && (
+          <PaymentReminder kind={access.kind} daysLeft={access.daysLeft} endsAt={access.endsAt} />
+        )}
+        {children}
+      </main>
     </div>
   );
 }
@@ -109,5 +114,21 @@ function Group({ items, pathname, label }: { items: NavItem[]; pathname: string;
         })}
       </ul>
     </div>
+  );
+}
+
+function PaymentReminder({ kind, daysLeft, endsAt }: { kind: "active" | "trial"; daysLeft: number; endsAt?: string }) {
+  const date = endsAt ? new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long" }).format(new Date(endsAt)) : null;
+  const when = daysLeft <= 0 ? "hoy" : daysLeft === 1 ? "mañana" : `en ${daysLeft} días`;
+  return (
+    <Link href="/suscripcion"
+      className="mb-6 flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning-soft px-4 py-3 text-sm text-ink-2 transition hover:border-warning/50 sm:flex-row sm:items-center">
+      <Clock className="size-5 shrink-0 text-warning" />
+      <span className="flex-1">
+        <b className="text-ink">{kind === "trial" ? "Tu prueba gratuita termina" : "Tu plan vence"} {when}{date ? ` (${date})` : ""}.</b>{" "}
+        Transfiere $9.999 para seguir usando WORKY sin interrupciones.
+      </span>
+      <span className="inline-flex items-center gap-1 font-medium text-ink">Ver cómo pagar <ArrowRight className="size-4" /></span>
+    </Link>
   );
 }

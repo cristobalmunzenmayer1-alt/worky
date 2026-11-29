@@ -11,7 +11,8 @@ const DOW = ["L", "M", "M", "J", "V", "S", "D"];
 
 export default function HabitsPage() {
   const habits = useCollection<Habit>("habits", { column: "created_at", ascending: true });
-  const logs = useCollection<HabitLog>("habit_logs", { column: "date" });
+  const since = addDays(todayISO(), -60);
+  const logs = useCollection<HabitLog>("habit_logs", { column: "date" }, { apply: (q) => q.gte("date", since), key: since });
   const tasks = useCollection<Task>("tasks");
   const [newHabit, setNewHabit] = useState("");
   const [newTask, setNewTask] = useState("");

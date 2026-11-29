@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChartPie, PiggyBank, Plus, Target, Wallet,
 } from "lucide-react";
@@ -8,44 +8,59 @@ import { Alert, Badge, Button, Card, CardHeader, EmptyState, PageHeader, Progres
 import { IncomeExpenseBars, CategoryDonut } from "@/components/charts/Charts";
 import { CategoryList } from "@/components/finance/CategoryList";
 import { useCollection } from "@/hooks/useCollection";
-import { byCategory, goalProgress, inMonth, monthlySeries, summary, upcomingPayments } from "@/lib/finance";
-import { currentMonthKey, dayLabel, daysBetween, monthLabel, todayISO } from "@/lib/dates";
+import { budgetStatusFromMonthly, categoriesFromMonthly, monthTotal, seriesFromMonthly } from "@/lib/finance";
+import { useFinance, useSavingsProgress } from "@/hooks/useFinance";
+import { createClient } from "@/lib/supabase/client";
+import { currentMonthKey, dayLabel, daysBetween, monthLabel, monthStart, shiftMonth, todayISO } from "@/lib/dates";
 import { expenseLabel, incomeLabel } from "@/lib/categories";
 import { money } from "@/lib/format";
 import type { Budget, CalendarEvent, Expense, Goal, Income, SavingsContribution, SavingsGoal } from "@/lib/types";
 
 export function Dashboard() {
-  const expenses = useCollection<Expense>("expenses", { column: "date" });
-  const incomes = useCollection<Income>("incomes", { column: "date" });
-  const contributions = useCollection<SavingsContribution>("savings_contributions", { column: "date" });
-  const budgets = useCollection<Budget>("budgets", { column: "month" });
-  const savings = useCollection<SavingsGoal>("savings_goals");
-  const events = useCollection<CalendarEvent>("events", { column: "date", ascending: true });
-  const goals = useCollection<Goal>("goals");
-
-  const loading = [expenses, incomes, contributions, budgets, savings, events, goals].some((c) => c.loading);
-  const error = [expenses, incomes, contributions, budgets, savings, events, goals].find((c) => c.error)?.error;
   const month = currentMonthKey();
+  const today = todayISO();
+  const fin = useFinance(shiftMonth(month, -5));
+  const progress = useSavingsProgress();
+  const budgets = useCollection<Budget>("budgets", { column: "month" }, { apply: (q) => q.eq("month", monthStart(month)), key: month });
+  const savings = useCollection<SavingsGoal>("savings_goals");
+  const events = useCollection<CalendarEvent>("events", { column: "date", ascending: true }, { apply: (q) => q.eq("done", false).gte("date", today), key: today });
+  const goals = useCollection<Goal>("goals", { column: "created_at" }, { apply: (q) => q.neq("status", "completado"), key: "active" });
+  const recentData = useRecent();
 
-  const data = useMemo(() => ({
-    expenses: expenses.rows, incomes: incomes.rows, contributions: contributions.rows,
-    budgets: budgets.rows, goals: savings.rows,
-  }), [expenses.rows, incomes.rows, contributions.rows, budgets.rows, savings.rows]);
+  const loading = fin.loading || progress.loading || [budgets, savings, events, goals].some((c) => c.loading);
+  const error = fin.error ?? [budgets, savings, events, goals].find((c) => c.error)?.error;
 
-  const s = useMemo(() => summary(data, month), [data, month]);
-  const series = useMemo(() => monthlySeries(data, 6), [data]);
-  const cats = useMemo(() => byCategory(inMonth(expenses.rows, month)), [expenses.rows, month]);
-  const upcoming = useMemo(() => upcomingPayments(events.rows, 5), [events.rows]);
-  const savingGoals = useMemo(() => goalProgress(savings.rows, contributions.rows).filter((g) => !g.completed).slice(0, 3), [savings.rows, contributions.rows]);
-  const activeGoals = goals.rows.filter((g) => g.status !== "completado").slice(0, 3);
+  const budgetRows = useMemo(() => budgetStatusFromMonthly(budgets.rows, fin.monthly, month), [budgets.rows, fin.monthly, month]);
+  const s = useMemo(() => {
+    const budgetLimit = budgetRows.reduce((a, b) => a + b.limit, 0);
+    const budgetSpent = budgetRows.reduce((a, b) => a + b.spent, 0);
+    return {
+      balance: fin.totals.total_income - fin.totals.total_expense - fin.totals.total_saved,
+      monthIncome: monthTotal(fin.monthly, month, "income"),
+      monthExpense: monthTotal(fin.monthly, month, "expense"),
+      totalSaved: fin.totals.total_saved,
+      hasBudget: budgetRows.length > 0,
+      budgetLimit,
+      budgetRemaining: budgetLimit - budgetSpent,
+    };
+  }, [fin.totals, fin.monthly, budgetRows, month]);
+  const series = useMemo(() => seriesFromMonthly(fin.monthly, 6, month), [fin.monthly, month]);
+  const cats = useMemo(() => categoriesFromMonthly(fin.monthly, [month]), [fin.monthly, month]);
+  const upcoming = events.rows.slice(0, 5);
+  const savingGoals = useMemo(() => savings.rows.map((g) => {
+    const saved = progress.saved.get(g.id) ?? 0;
+    const pct = Number(g.target_amount) > 0 ? Math.min(100, (saved / Number(g.target_amount)) * 100) : 0;
+    return { goal: g, saved, pct, completed: saved >= Number(g.target_amount) };
+  }).filter((g) => !g.completed).slice(0, 3), [savings.rows, progress.saved]);
+  const activeGoals = goals.rows.slice(0, 3);
 
   const recent = useMemo(() => [
-    ...expenses.rows.map((r) => ({ id: r.id, type: "gasto" as const, label: r.description || expenseLabel(r.category), sub: expenseLabel(r.category), amount: Number(r.amount), date: r.date, created: r.created_at })),
-    ...incomes.rows.map((r) => ({ id: r.id, type: "ingreso" as const, label: r.description || incomeLabel(r.category), sub: incomeLabel(r.category), amount: Number(r.amount), date: r.date, created: r.created_at })),
-    ...contributions.rows.map((r) => ({ id: r.id, type: "ahorro" as const, label: savings.rows.find((g) => g.id === r.goal_id)?.name ?? "Aporte a ahorro", sub: "Ahorro", amount: Number(r.amount), date: r.date, created: r.created_at })),
-  ].sort((a, b) => b.created.localeCompare(a.created)).slice(0, 6), [expenses.rows, incomes.rows, contributions.rows, savings.rows]);
+    ...recentData.expenses.map((r) => ({ id: r.id, type: "gasto" as const, label: r.description || expenseLabel(r.category), sub: expenseLabel(r.category), amount: Number(r.amount), date: r.date, created: r.created_at })),
+    ...recentData.incomes.map((r) => ({ id: r.id, type: "ingreso" as const, label: r.description || incomeLabel(r.category), sub: incomeLabel(r.category), amount: Number(r.amount), date: r.date, created: r.created_at })),
+    ...recentData.contributions.map((r) => ({ id: r.id, type: "ahorro" as const, label: savings.rows.find((g) => g.id === r.goal_id)?.name ?? "Aporte a ahorro", sub: "Ahorro", amount: Number(r.amount), date: r.date, created: r.created_at })),
+  ].sort((a, b) => b.created.localeCompare(a.created)).slice(0, 6), [recentData, savings.rows]);
 
-  const isEmpty = !loading && expenses.rows.length + incomes.rows.length + contributions.rows.length === 0;
+  const isEmpty = !loading && !recentData.loading && recent.length === 0;
 
   return (
     <>
@@ -163,4 +178,17 @@ export function Dashboard() {
       </div>
     </>
   );
+}
+
+/** Últimos movimientos (solo 6 de cada tipo, no el historial completo). */
+function useRecent() {
+  const [state, setState] = useState<{ loading: boolean; expenses: Expense[]; incomes: Income[]; contributions: SavingsContribution[] }>(
+    { loading: true, expenses: [], incomes: [], contributions: [] });
+  useEffect(() => {
+    const sb = createClient();
+    const q = (t: string) => sb.from(t).select("*").order("created_at", { ascending: false }).limit(6);
+    void Promise.all([q("expenses"), q("incomes"), q("savings_contributions")]).then(([e, i, c]) =>
+      setState({ loading: false, expenses: (e.data ?? []) as Expense[], incomes: (i.data ?? []) as Income[], contributions: (c.data ?? []) as SavingsContribution[] }));
+  }, []);
+  return state;
 }

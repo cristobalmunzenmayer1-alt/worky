@@ -19,7 +19,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
       </main>
-      <footer className="px-6 py-6 text-center text-xs text-faint">© {new Date().getFullYear()} WORKY</footer>
+      <footer className="flex justify-center gap-4 px-6 py-6 text-xs text-faint">
+        <span>© {new Date().getFullYear()} WORKY</span>
+        <Link href="/terminos" className="hover:text-ink">Términos</Link>
+        <Link href="/privacidad" className="hover:text-ink">Privacidad</Link>
+      </footer>
     </div>
   );
 }

@@ -5,42 +5,40 @@ import { Alert, Card, CardHeader, EmptyState, PageHeader, Progress, Select, Skel
 import { CategoryDonut, IncomeExpenseBars, TrendArea } from "@/components/charts/Charts";
 import { CategoryList } from "@/components/finance/CategoryList";
 import { useCollection } from "@/hooks/useCollection";
-import { byCategory, goalProgress, inMonth, monthlySeries } from "@/lib/finance";
+import { categoriesFromMonthly, monthTotal, seriesFromMonthly } from "@/lib/finance";
+import { useFinance, useSavingsProgress } from "@/hooks/useFinance";
 import { currentMonthKey, monthLabel, shiftMonth } from "@/lib/dates";
 import { money } from "@/lib/format";
-import type { Expense, Income, SavingsContribution, SavingsGoal } from "@/lib/types";
+import type { SavingsGoal } from "@/lib/types";
 
 export default function StatsPage() {
-  const expenses = useCollection<Expense>("expenses", { column: "date" });
-  const incomes = useCollection<Income>("incomes", { column: "date" });
-  const contribs = useCollection<SavingsContribution>("savings_contributions", { column: "date" });
-  const goals = useCollection<SavingsGoal>("savings_goals");
-  const [range, setRange] = useState(6);
   const cur = currentMonthKey();
+  const fin = useFinance(shiftMonth(cur, -23), false);
+  const goals = useCollection<SavingsGoal>("savings_goals");
+  const prog = useSavingsProgress();
+  const [range, setRange] = useState(6);
   const [compareA, setCompareA] = useState(cur);
   const [compareB, setCompareB] = useState(shiftMonth(cur, -1));
 
-  const loading = expenses.loading || incomes.loading || contribs.loading;
-  const data = { expenses: expenses.rows, incomes: incomes.rows, contributions: contribs.rows };
-  const series = useMemo(() => monthlySeries(data, range), [expenses.rows, incomes.rows, contribs.rows, range]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loading = fin.loading || goals.loading;
+  const series = useMemo(() => seriesFromMonthly(fin.monthly, range, cur), [fin.monthly, range, cur]);
   const cumulative = useMemo(() => { let acc = 0; return series.map((s) => ({ key: s.key, ahorro: (acc += s.ahorro) })); }, [series]);
-  const rangeExpenses = expenses.rows.filter((e) => e.date.slice(0, 7) >= series[0].key);
-  const cats = useMemo(() => byCategory(rangeExpenses), [rangeExpenses]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cats = useMemo(() => categoriesFromMonthly(fin.monthly, series.map((s) => s.key)), [fin.monthly, series]);
   const totals = series.reduce((a, s) => ({ i: a.i + s.ingresos, g: a.g + s.gastos, s: a.s + s.ahorro }), { i: 0, g: 0, s: 0 });
   const savingsRate = totals.i > 0 ? ((totals.i - totals.g) / totals.i) * 100 : 0;
-  const progress = goalProgress(goals.rows, contribs.rows);
+  const progress = goals.rows.map((g) => {
+    const saved = prog.saved.get(g.id) ?? 0;
+    const pct = Number(g.target_amount) > 0 ? Math.min(100, (saved / Number(g.target_amount)) * 100) : 0;
+    return { goal: g, saved, pct, completed: saved >= Number(g.target_amount) };
+  });
 
   const monthOptions = Array.from({ length: 24 }, (_, i) => shiftMonth(cur, -i));
-  const cmp = (k: string) => {
-    const e = inMonth(expenses.rows, k).reduce((a, x) => a + Number(x.amount), 0);
-    const i = inMonth(incomes.rows, k).reduce((a, x) => a + Number(x.amount), 0);
-    return { e, i, cats: byCategory(inMonth(expenses.rows, k)) };
-  };
+  const cmp = (k: string) => ({ e: monthTotal(fin.monthly, k, "expense"), i: monthTotal(fin.monthly, k, "income"), cats: categoriesFromMonthly(fin.monthly, [k]) });
   const A = cmp(compareA), B = cmp(compareB);
   const allCats = Array.from(new Set([...A.cats, ...B.cats].map((c) => c.label)));
   const delta = (a: number, b: number) => (b === 0 ? null : ((a - b) / b) * 100);
 
-  const empty = !loading && expenses.rows.length + incomes.rows.length === 0;
+  const empty = !loading && fin.monthly.filter((r) => r.kind !== "saving").length === 0;
 
   return (
     <>
@@ -49,7 +47,7 @@ export default function StatsPage() {
           <option value={3}>Últimos 3 meses</option><option value={6}>Últimos 6 meses</option><option value={12}>Últimos 12 meses</option>
         </Select>} />
 
-      {expenses.error && <div className="mb-4"><Alert tone="negative">{expenses.error}</Alert></div>}
+      {fin.error && <div className="mb-4"><Alert tone="negative">{fin.error}</Alert></div>}
 
       {loading ? <Skeleton className="h-96 rounded-[14px]" /> : empty ? (
         <Card><EmptyState icon={ChartColumn} title="Aún no hay datos" description="Registra ingresos y gastos para ver tus estadísticas." /></Card>

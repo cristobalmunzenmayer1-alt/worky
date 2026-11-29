@@ -23,7 +23,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell
       userName={profile?.full_name ?? ""}
       email={user.email ?? ""}
-      access={{ kind: access.kind, daysLeft: access.kind === "trial" ? access.daysLeft : undefined }}
+      access={{
+        kind: access.kind,
+        daysLeft: access.kind === "trial" ? access.daysLeft : access.kind === "active" && access.subscription.current_period_end
+          ? Math.max(0, Math.ceil((new Date(access.subscription.current_period_end).getTime() - Date.now()) / 86_400_000)) : undefined,
+        endsAt: access.kind === "trial" ? access.endsAt : access.kind === "active" ? access.subscription.current_period_end ?? undefined : undefined,
+      }}
       isAdmin={Boolean(isAdmin)}
     >
       {children}

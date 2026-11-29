@@ -1,103 +1,147 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Search, Trash2, Users, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Mail, MessageCircle, Search, Trash2, Users, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Stat } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { dayLabel, fullDateLabel, toISODate } from "@/lib/dates";
 import { money } from "@/lib/format";
 import { PLAN_PRICE } from "@/lib/plan";
+import { whatsappNumber } from "@/lib/phone";
 import type { AdminClient, BankDetails, PaymentReport } from "@/lib/types";
 
-type Kind = "admin" | "active" | "trial" | "expired" | "disabled";
-const KIND_LABEL: Record<Kind, { label: string; tone: "positive" | "accent" | "warning" | "negative" | "neutral" }> = {
+type State = "admin" | "active" | "trial" | "expired" | "disabled";
+type FilterValue = "" | State | "due_soon";
+const STATE_LABEL: Record<State, { label: string; tone: "positive" | "accent" | "warning" | "negative" | "neutral" }> = {
   admin: { label: "Administrador", tone: "neutral" },
   active: { label: "Activo", tone: "positive" },
   trial: { label: "En prueba", tone: "accent" },
   expired: { label: "Vencido", tone: "warning" },
   disabled: { label: "Desactivado", tone: "negative" },
 };
+const PAGE = 25;
 
-function classify(c: AdminClient, trialDays: number, now: number): { kind: Kind; detail: string } {
-  if (c.is_admin) return { kind: "admin", detail: "" };
-  const end = c.current_period_end ? new Date(c.current_period_end).getTime() : null;
-  if (c.status === "active" && (end === null || end > now)) {
-    return { kind: "active", detail: end ? `hasta ${fullDateLabel(toISODate(new Date(end)))}` : "" };
+interface PendingReport extends PaymentReport { client?: { email: string; full_name: string | null } }
+
+function dueText(c: AdminClient, now: number) {
+  if (!c.due_at) return "";
+  const due = new Date(c.due_at).getTime();
+  const label = fullDateLabel(toISODate(new Date(due)));
+  if (c.state === "active") return `pagado hasta el ${label}`;
+  if (c.state === "trial") {
+    const d = Math.max(1, Math.ceil((due - now) / 86_400_000));
+    return `prueba: ${d} ${d === 1 ? "día" : "días"} (hasta el ${label})`;
   }
-  if (c.status === "cancelled") return { kind: "disabled", detail: "" };
-  const trialEnd = new Date(c.created_at).getTime() + trialDays * 86_400_000;
-  if (trialEnd > now && c.status !== "active") {
-    const d = Math.max(1, Math.ceil((trialEnd - now) / 86_400_000));
-    return { kind: "trial", detail: `${d} ${d === 1 ? "día" : "días"} restantes` };
-  }
-  return { kind: "expired", detail: end ? `desde ${fullDateLabel(toISODate(new Date(end)))}` : "terminó la prueba" };
+  if (c.state === "expired") return `vencido desde el ${label}`;
+  return "";
 }
 
-export function AdminView({ trialDays }: { trialDays: number }) {
+/** Mensaje de recordatorio listo para enviar. */
+function reminderText(c: AdminClient, bank: BankDetails | null, appUrl: string) {
+  const name = c.full_name?.split(" ")[0] || "";
+  const due = c.due_at ? fullDateLabel(toISODate(new Date(c.due_at))) : "";
+  const overdue = c.state === "expired";
+  const lines = [
+    `Hola${name ? ` ${name}` : ""}, te escribimos de WORKY.`,
+    overdue
+      ? `Tu plan WORKY PRO venció${due ? ` el ${due}` : ""}. Para recuperar tu acceso, transfiere ${money(PLAN_PRICE)}.`
+      : `Tu ${c.state === "trial" ? "prueba gratuita" : "plan WORKY PRO"} vence${due ? ` el ${due}` : " pronto"}. Para seguir usando WORKY, transfiere ${money(PLAN_PRICE)}.`,
+  ];
+  if (bank?.account_number) {
+    lines.push("", `Banco: ${bank.bank}`, `${bank.account_type}: ${bank.account_number}`, `Titular: ${bank.holder_name}`, `RUT: ${bank.holder_rut}`);
+  }
+  lines.push("", `Después avísanos desde la app: ${appUrl}/suscripcion`, "", "¡Gracias!");
+  return lines.join("\n");
+}
+
+export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: string }) {
   const [clients, setClients] = useState<AdminClient[]>([]);
-  const [reports, setReports] = useState<PaymentReport[]>([]);
+  const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [reports, setReports] = useState<PendingReport[]>([]);
   const [bank, setBank] = useState<BankDetails | null>(null);
   const [loading, setLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"" | Kind>("");
-  const [now] = useState(() => Date.now());
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<FilterValue>("");
+  const [page, setPage] = useState(0);
   const [toDelete, setToDelete] = useState<AdminClient | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
 
-  const load = useCallback(async () => {
+  // Búsqueda con pequeña espera para no consultar en cada tecla.
+  useEffect(() => { const t = setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300); return () => clearTimeout(t); }, [query]);
+
+  const loadList = useCallback(async () => {
+    setListLoading(true);
+    const { data, error } = await createClient().rpc("admin_list_clients", {
+      p_search: search, p_state: filter, p_trial_days: trialDays, p_limit: PAGE, p_offset: page * PAGE,
+    });
+    if (error) setError(error.message);
+    const rows = (data ?? []) as AdminClient[];
+    setClients(rows);
+    setTotal(rows.length ? Number(rows[0].total_count) : 0);
+    setListLoading(false);
+  }, [search, filter, page, trialDays]);
+
+  const loadSummary = useCallback(async () => {
     const sb = createClient();
     const [c, r, b] = await Promise.all([
-      sb.rpc("admin_list_clients"),
-      sb.from("payment_reports").select("*").eq("status", "pending").order("created_at", { ascending: true }),
+      sb.rpc("admin_client_counts", { p_trial_days: trialDays }),
+      sb.from("payment_reports").select("*").eq("status", "pending").order("created_at", { ascending: true }).limit(100),
       sb.from("bank_details").select("*").eq("id", 1).maybeSingle(),
     ]);
     if (c.error) setError(c.error.message);
-    setClients((c.data as AdminClient[]) ?? []);
-    setReports((r.data as PaymentReport[]) ?? []);
+    setCounts(Object.fromEntries(((c.data ?? []) as { state: string; total: number }[]).map((x) => [x.state, Number(x.total)])));
+    const pending = (r.data ?? []) as PendingReport[];
+    // Datos de contacto de quienes tienen pagos por revisar.
+    if (pending.length) {
+      const { data } = await sb.rpc("admin_list_clients", { p_search: "", p_state: "", p_trial_days: trialDays, p_limit: 200, p_offset: 0 });
+      const map = new Map(((data ?? []) as AdminClient[]).map((x) => [x.user_id, x]));
+      pending.forEach((p) => { const x = map.get(p.user_id); if (x) p.client = { email: x.email, full_name: x.full_name }; });
+    }
+    setReports(pending);
     setBank((b.data as BankDetails) ?? null);
     setLoading(false);
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  }, [trialDays]);
+
+  useEffect(() => { void loadSummary(); }, [loadSummary]);
+  useEffect(() => { void loadList(); }, [loadList]);
+  const reloadAll = async () => { await Promise.all([loadSummary(), loadList()]); };
 
   async function act(key: string, fn: () => PromiseLike<{ error: { message: string } | null }>) {
-    setBusy(key); setError(null);
+    setBusy(key); setError(null); setNotice(null);
     const { error } = await fn();
     if (error) setError(error.message);
-    await load();
+    await reloadAll();
     setBusy(null);
   }
-  const sb = () => createClient();
-  const review = (id: string, approve: boolean) => act(`r-${id}`, () => sb().rpc("admin_review_payment", { p_report: id, p_approve: approve }));
+  const review = (id: string, approve: boolean) =>
+    act(`r-${id}`, () => createClient().rpc("admin_review_payment", { p_report: id, p_approve: approve }));
   const setAccess = (c: AdminClient, action: "activate" | "deactivate") => {
     if (action === "deactivate" && !confirm(`¿Desactivar a ${c.full_name || c.email}? Perderá el acceso de inmediato.`)) return;
-    return act(`${action}-${c.user_id}`, () => sb().rpc("admin_set_access", { p_user: c.user_id, p_action: action, p_months: 1 }));
+    return act(`${action}-${c.user_id}`, () => createClient().rpc("admin_set_access", { p_user: c.user_id, p_action: action, p_months: 1 }));
   };
 
-  const rows = useMemo(() => clients.map((c) => ({ c, ...classify(c, trialDays, now) })), [clients, trialDays, now]);
-  const counts = useMemo(() => {
-    const k = { admin: 0, active: 0, trial: 0, expired: 0, disabled: 0 } as Record<Kind, number>;
-    rows.forEach((r) => k[r.kind]++);
-    return k;
-  }, [rows]);
-  const shown = rows.filter((r) => (!filter || r.kind === filter) &&
-    (!query || `${r.c.email} ${r.c.full_name ?? ""}`.toLowerCase().includes(query.toLowerCase())));
-  const byId = new Map(clients.map((c) => [c.user_id, c]));
+  const clientsTotal = Object.entries(counts).filter(([k]) => k !== "admin" && k !== "due_soon").reduce((a, [, v]) => a + v, 0);
+  const pages = Math.max(1, Math.ceil(total / PAGE));
 
   return (
     <>
-      <PageHeader title="Clientes" description="Revisa transferencias y administra el acceso de cada cliente." />
+      <PageHeader title="Clientes" description="Revisa transferencias, recuerda pagos y administra el acceso de cada cliente." />
       {error && <div className="mb-4"><Alert tone="negative">{error}</Alert></div>}
       {notice && <div className="mb-4"><Alert tone="positive">{notice}</Alert></div>}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {loading ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[110px] rounded-[14px]" />) : <>
-          <Stat label="Clientes" value={String(rows.length - counts.admin)} />
-          <Stat label="Activos" value={String(counts.active)} tone="positive" />
-          <Stat label="En prueba" value={String(counts.trial)} />
-          <Stat label="Vencidos o desactivados" value={String(counts.expired + counts.disabled)} />
-          <Stat label="Ingreso mensual" value={money(counts.active * PLAN_PRICE)} hint="Activos × $9.999" />
+          <Stat label="Clientes" value={String(clientsTotal)} />
+          <Stat label="Activos" value={String(counts.active ?? 0)} tone="positive" />
+          <Stat label="En prueba" value={String(counts.trial ?? 0)} />
+          <Stat label="Por vencer (5 días)" value={String(counts.due_soon ?? 0)} hint={(counts.due_soon ?? 0) > 0 ? <button className="underline" onClick={() => { setFilter("due_soon"); setPage(0); }}>Ver y recordar</button> : undefined} />
+          <Stat label="Ingreso mensual" value={money((counts.active ?? 0) * PLAN_PRICE)} hint="Activos × $9.999" />
         </>}
       </div>
 
@@ -106,70 +150,19 @@ export function AdminView({ trialDays }: { trialDays: number }) {
         <div className="p-5 pt-3">
           {loading ? <Skeleton className="h-16" /> : reports.length === 0 ? <p className="py-6 text-center text-sm text-muted">No hay pagos pendientes de revisión.</p> : (
             <ul className="divide-y divide-line">
-              {reports.map((r) => {
-                const c = byId.get(r.user_id);
-                return (
-                  <li key={r.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{c?.full_name || c?.email || "Cliente"} <span className="font-normal text-muted">· {c?.email}</span></div>
-                      <div className="text-xs text-muted">
-                        <span className={`font-medium tabular ${Number(r.amount) < PLAN_PRICE ? "text-negative" : "text-ink"}`}>{money(r.amount)}</span> transferidos el {dayLabel(r.transfer_date)} · avisado el {dayLabel(toISODate(new Date(r.created_at)))}
-                        {r.note && <> · “{r.note}”</>}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                      <Button size="sm" variant="secondary" loading={busy === `r-${r.id}`} onClick={() => { if (confirm("¿Rechazar este aviso de pago?")) void review(r.id, false); }}><X className="size-3.5" />Rechazar</Button>
-                      <Button size="sm" loading={busy === `r-${r.id}`} onClick={() => review(r.id, true)}><Check className="size-3.5" />Aprobar y activar 1 mes</Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </Card>
-
-      <Card className="mt-6">
-        <CardHeader title="Todos los clientes" />
-        <div className="p-5 pt-4">
-          <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_200px]">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-              <Input className="pl-9" placeholder="Buscar por nombre o correo" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar cliente" />
-            </div>
-            <Select value={filter} onChange={(e) => setFilter(e.target.value as "" | Kind)} aria-label="Filtrar por estado">
-              <option value="">Todos los estados</option>
-              {(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k].label}</option>)}
-            </Select>
-          </div>
-          {loading ? <Skeleton className="h-40" /> : shown.length === 0 ? <EmptyState icon={Users} title="Sin clientes" description="Aquí aparecerá cada persona que se registre en WORKY." /> : (
-            <ul className="divide-y divide-line">
-              {shown.map(({ c, kind, detail }) => (
-                <li key={c.user_id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-medium">{c.full_name || "Sin nombre"}</span>
-                      <Badge tone={KIND_LABEL[kind].tone}>{KIND_LABEL[kind].label}</Badge>
-                      {c.pending_reports > 0 && <Badge tone="warning">Pago por revisar</Badge>}
-                    </div>
-                    <div className="mt-0.5 truncate text-xs text-muted">
-                      {c.email} · registrado el {dayLabel(toISODate(new Date(c.created_at)))}{detail && ` · ${detail}`}
-                      {Number(c.total_approved) > 0 && ` · pagado en total ${money(c.total_approved)}`}
+              {reports.map((r) => (
+                <li key={r.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium">{r.client?.full_name || r.client?.email || "Cliente"} <span className="font-normal text-muted">· {r.client?.email}</span></div>
+                    <div className="text-xs text-muted">
+                      <span className={`font-medium tabular ${Number(r.amount) < PLAN_PRICE ? "text-negative" : "text-ink"}`}>{money(r.amount)}</span> transferidos el {dayLabel(r.transfer_date)} · avisado el {dayLabel(toISODate(new Date(r.created_at)))}
+                      {r.note && <> · “{r.note}”</>}
                     </div>
                   </div>
-                  {!c.is_admin && (
-                    <div className="flex shrink-0 gap-2">
-                      <Button size="sm" variant="secondary" loading={busy === `activate-${c.user_id}`} onClick={() => setAccess(c, "activate")}>
-                        {kind === "active" ? "Sumar 1 mes" : "Activar 1 mes"}
-                      </Button>
-                      {kind !== "disabled" && (
-                        <Button size="sm" variant="danger" loading={busy === `deactivate-${c.user_id}`} onClick={() => setAccess(c, "deactivate")}>Desactivar</Button>
-                      )}
-                      <Button size="sm" variant="ghost" className="text-negative hover:bg-negative-soft" onClick={() => { setNotice(null); setToDelete(c); }} aria-label={`Eliminar a ${c.email}`} title="Eliminar cuenta">
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
-                  )}
+                  <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="secondary" loading={busy === `r-${r.id}`} onClick={() => { if (confirm("¿Rechazar este aviso de pago?")) void review(r.id, false); }}><X className="size-3.5" />Rechazar</Button>
+                    <Button size="sm" loading={busy === `r-${r.id}`} onClick={() => review(r.id, true)}><Check className="size-3.5" />Aprobar y activar 1 mes</Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -177,12 +170,92 @@ export function AdminView({ trialDays }: { trialDays: number }) {
         </div>
       </Card>
 
-      {bank && <BankForm initial={bank} onSaved={load} />}
+      <Card className="mt-6">
+        <CardHeader title="Todos los clientes" description={listLoading ? undefined : `${total} ${total === 1 ? "resultado" : "resultados"}`} />
+        <div className="p-5 pt-4">
+          <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_220px]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+              <Input className="pl-9" placeholder="Buscar por nombre o correo" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar cliente" />
+            </div>
+            <Select value={filter} onChange={(e) => { setFilter(e.target.value as FilterValue); setPage(0); }} aria-label="Filtrar por estado">
+              <option value="">Todos los estados</option>
+              <option value="due_soon">Por vencer (5 días)</option>
+              <option value="active">Activos</option>
+              <option value="trial">En prueba</option>
+              <option value="expired">Vencidos</option>
+              <option value="disabled">Desactivados</option>
+              <option value="admin">Administradores</option>
+            </Select>
+          </div>
+          {listLoading ? <Skeleton className="h-40" /> : clients.length === 0 ? <EmptyState icon={Users} title="Sin clientes" description={search || filter ? "No hay clientes con ese filtro." : "Aquí aparecerá cada persona que se registre en WORKY."} /> : (
+            <ul className="divide-y divide-line">
+              {clients.map((c) => {
+                const st = (c.state as State) ?? "expired";
+                const remind = !c.is_admin && (st === "expired" || ((st === "active" || st === "trial") && c.due_at && new Date(c.due_at).getTime() - now <= 5 * 86_400_000));
+                const text = remind ? reminderText(c, bank, appUrl) : "";
+                const wa = whatsappNumber(c.phone);
+                return (
+                  <li key={c.user_id} className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-medium">{c.full_name || "Sin nombre"}</span>
+                        <Badge tone={STATE_LABEL[st].tone}>{STATE_LABEL[st].label}</Badge>
+                        {c.pending_reports > 0 && <Badge tone="warning">Pago por revisar</Badge>}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-muted">
+                        {c.email}{c.phone ? ` · ${c.phone}` : ""} · registrado el {dayLabel(toISODate(new Date(c.created_at)))}
+                        {dueText(c, now) && ` · ${dueText(c, now)}`}
+                        {Number(c.total_approved) > 0 && ` · pagado en total ${money(c.total_approved)}`}
+                      </div>
+                    </div>
+                    {!c.is_admin && (
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        {remind && (
+                          <a href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Recordatorio de pago WORKY")}&body=${encodeURIComponent(text)}`}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-medium shadow-soft hover:bg-canvas">
+                            <Mail className="size-3.5" />Recordar
+                          </a>
+                        )}
+                        {remind && wa && (
+                          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-medium text-positive shadow-soft hover:bg-positive-soft">
+                            <MessageCircle className="size-3.5" />WhatsApp
+                          </a>
+                        )}
+                        <Button size="sm" variant="secondary" loading={busy === `activate-${c.user_id}`} onClick={() => setAccess(c, "activate")}>
+                          {st === "active" ? "Sumar 1 mes" : "Activar 1 mes"}
+                        </Button>
+                        {st !== "disabled" && (
+                          <Button size="sm" variant="danger" loading={busy === `deactivate-${c.user_id}`} onClick={() => setAccess(c, "deactivate")}>Desactivar</Button>
+                        )}
+                        <Button size="sm" variant="ghost" className="text-negative hover:bg-negative-soft" onClick={() => { setNotice(null); setToDelete(c); }} aria-label={`Eliminar a ${c.email}`} title="Eliminar cuenta">
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {pages > 1 && (
+            <div className="mt-4 flex items-center justify-between border-t border-line pt-4 text-sm">
+              <span className="text-muted">Página {page + 1} de {pages}</span>
+              <div className="flex gap-1">
+                <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Página anterior"><ChevronLeft className="size-4" /></Button>
+                <Button size="sm" variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} aria-label="Página siguiente"><ChevronRight className="size-4" /></Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
 
-      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Eliminar cuenta permanentemente"
-        description="Esta acción no se puede deshacer.">
+      {bank && <BankForm initial={bank} onSaved={loadSummary} />}
+
+      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Eliminar cuenta permanentemente" description="Esta acción no se puede deshacer.">
         {toDelete && <DeleteForm client={toDelete} onCancel={() => setToDelete(null)}
-          onDeleted={async () => { const email = toDelete.email; await load(); setToDelete(null); setNotice(`Se eliminó la cuenta de ${email}.`); }} />}
+          onDeleted={async () => { const email = toDelete.email; await reloadAll(); setToDelete(null); setNotice(`Se eliminó la cuenta de ${email}.`); }} />}
       </Modal>
     </>
   );

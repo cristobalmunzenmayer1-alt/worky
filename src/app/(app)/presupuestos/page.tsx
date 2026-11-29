@@ -12,8 +12,11 @@ import type { Budget, Expense, ExpenseCategory } from "@/lib/types";
 
 export default function BudgetsPage() {
   const budgets = useCollection<Budget>("budgets", { column: "month" });
-  const expenses = useCollection<Expense>("expenses", { column: "date" });
   const [month, setMonth] = useState(currentMonthKey());
+  const expenses = useCollection<Expense>("expenses", { column: "date" }, {
+    apply: (q) => q.gte("date", monthStart(month)).lt("date", monthStart(shiftMonth(month, 1))),
+    key: month,
+  });
   const [editing, setEditing] = useState<Budget | null>(null);
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState<string | null>(null);

@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Selec
 import { Modal } from "@/components/ui/modal";
 import { useCollection } from "@/hooks/useCollection";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, expenseColor } from "@/lib/categories";
-import { currentMonthKey, dayLabel, monthKey, monthLabel, shiftMonth, todayISO } from "@/lib/dates";
+import { currentMonthKey, dayLabel, monthKey, monthLabel, monthStart, shiftMonth, todayISO } from "@/lib/dates";
 import { money } from "@/lib/format";
 
 type Kind = "expense" | "income";
@@ -33,6 +33,18 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: "todo", label: "Todo" },
 ];
 
+/** Rango de fechas que se pide a la base de datos para cada período. */
+function periodRange(period: Period): { from?: string; to?: string } {
+  const cur = currentMonthKey();
+  switch (period) {
+    case "mes": return { from: monthStart(cur) };
+    case "mes_anterior": return { from: monthStart(shiftMonth(cur, -1)), to: monthStart(cur) };
+    case "3m": return { from: monthStart(shiftMonth(cur, -2)) };
+    case "año": return { from: `${cur.slice(0, 4)}-01-01` };
+    default: return {};
+  }
+}
+
 function inPeriod(date: string, period: Period) {
   const cur = currentMonthKey();
   const k = monthKey(date);
@@ -47,8 +59,12 @@ function inPeriod(date: string, period: Period) {
 
 export function TransactionsView({ kind }: { kind: Kind }) {
   const cfg = CONFIG[kind];
-  const { rows, loading, error, insert, update, remove } = useCollection<Tx>(cfg.table, { column: "date" });
   const [period, setPeriod] = useState<Period>("mes");
+  const range = periodRange(period);
+  const { rows, loading, error, insert, update, remove } = useCollection<Tx>(cfg.table, { column: "date" }, {
+    apply: (q) => { let x = q; if (range.from) x = x.gte("date", range.from); if (range.to) x = x.lt("date", range.to); return x; },
+    key: period,
+  });
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Tx | null>(null);
@@ -109,9 +125,9 @@ export function TransactionsView({ kind }: { kind: Kind }) {
       ) : filtered.length === 0 ? (
         <Card>
           <EmptyState icon={cfg.icon}
-            title={rows.length === 0 ? `Aún no tienes ${cfg.title.toLowerCase()}` : "Sin resultados"}
-            description={rows.length === 0 ? `Registra tu primer ${cfg.singular} para empezar a ver tu resumen.` : "Prueba con otro período o categoría."}
-            action={rows.length === 0 ? <Button onClick={() => setCreating(true)}><Plus className="size-4" />Registrar {cfg.singular}</Button> : undefined} />
+            title={rows.length === 0 && !category && !query ? `Sin ${cfg.title.toLowerCase()} en este período` : "Sin resultados"}
+            description={rows.length === 0 && !category && !query ? `Registra un ${cfg.singular} o elige otro período.` : "Prueba con otro período o categoría."}
+            action={rows.length === 0 && !category && !query ? <Button onClick={() => setCreating(true)}><Plus className="size-4" />Registrar {cfg.singular}</Button> : undefined} />
         </Card>
       ) : (
         <div className="space-y-6">

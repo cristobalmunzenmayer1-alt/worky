@@ -39,8 +39,20 @@ export default async function Landing() {
     loggedIn = Boolean((await supabase.auth.getUser()).data.user);
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "WORKY",
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Web",
+    description: "App para ordenar tus finanzas personales: gastos, ingresos, presupuestos, ahorros, calendario, objetivos, hábitos y tareas.",
+    inLanguage: "es-CL",
+    offers: { "@type": "Offer", price: "9999", priceCurrency: "CLP", description: "WORKY PRO, plan mensual con prueba gratuita" },
+  };
+
   return (
     <div className="bg-canvas">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
           <Logo />
@@ -199,6 +211,10 @@ export default async function Landing() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:px-8">
           <Logo size={22} />
+          <nav className="flex gap-5">
+            <Link href="/terminos" className="hover:text-ink">Términos</Link>
+            <Link href="/privacidad" className="hover:text-ink">Privacidad</Link>
+          </nav>
           <p>© {new Date().getFullYear()} WORKY · Tu vida, tus finanzas, todo en orden.</p>
         </div>
       </footer>

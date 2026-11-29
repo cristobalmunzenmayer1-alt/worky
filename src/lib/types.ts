@@ -61,7 +61,8 @@ export interface PaymentReport {
   status: PaymentReportStatus; reviewed_at: string | null; created_at: string;
 }
 export interface AdminClient {
-  user_id: string; email: string; full_name: string | null; created_at: string;
+  user_id: string; email: string; full_name: string | null; phone: string | null; created_at: string;
   status: SubscriptionStatus | null; current_period_end: string | null; is_admin: boolean;
-  last_report_at: string | null; pending_reports: number; total_approved: number;
+  state: "admin" | "active" | "trial" | "expired" | "disabled"; due_at: string | null;
+  last_report_at: string | null; pending_reports: number; total_approved: number; total_count: number;
 }
