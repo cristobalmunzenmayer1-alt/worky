@@ -1,0 +1,19 @@
+# dependencias
+node_modules/
+# next
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+# entorno — nunca subir secretos
+.env
+.env.*
+!.env.example
+# vercel
+.vercel
+# varios
+.DS_Store
+npm-debug.log*
+coverage/
+supabase/.temp/
