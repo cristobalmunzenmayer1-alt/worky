@@ -117,6 +117,20 @@ select id from auth.users where email = 'correo@ejemplo.com';
 
 Los administradores nunca quedan bloqueados por la prueba gratuita.
 
+## Resumen quincenal (puntaje de 1 a 100)
+
+Al cerrar cada quincena (del 1 al 15 y del 16 a fin de mes) WORKY calcula un puntaje en `src/lib/score.ts`:
+
+| Componente | Puntos | Cómo se mide |
+|---|---|---|
+| Ahorro | 30 | (ingresos − gastos) / ingresos de la quincena; 20% o más = puntaje completo |
+| Control de gastos | 25 | gasto del mes hasta el cierre de la quincena vs. presupuesto mensual (si no hay presupuestos: gastos / ingresos) |
+| Metas de ahorro | 25 | aportes de la quincena vs. lo que cada meta necesita por quincena para llegar a su fecha |
+| Hábitos | 10 | días cumplidos / días posibles |
+| Tareas | 10 | tareas con fecha en la quincena completadas |
+
+Los componentes sin datos se excluyen y el resto se re-escala. La página `/resumen` muestra el puntaje, el desglose, el avance de cada meta, recomendaciones y la evolución de las últimas quincenas. El Dashboard muestra la última quincena cerrada con una etiqueta "Nuevo" hasta que se abre el resumen.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.

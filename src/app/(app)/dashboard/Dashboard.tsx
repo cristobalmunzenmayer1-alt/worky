@@ -11,6 +11,7 @@ import { useCollection } from "@/hooks/useCollection";
 import { budgetStatusFromMonthly, categoriesFromMonthly, monthTotal, seriesFromMonthly } from "@/lib/finance";
 import { useFinance, useSavingsProgress } from "@/hooks/useFinance";
 import { createClient } from "@/lib/supabase/client";
+import { ScoreCard } from "@/components/score/ScoreCard";
 import { currentMonthKey, dayLabel, daysBetween, monthLabel, monthStart, shiftMonth, todayISO } from "@/lib/dates";
 import { expenseLabel, incomeLabel } from "@/lib/categories";
 import { money } from "@/lib/format";
@@ -71,6 +72,8 @@ export function Dashboard() {
         </>} />
 
       {error && <div className="mb-6"><Alert tone="negative">{error}</Alert></div>}
+
+      <ScoreCard />
 
       {isEmpty && (
         <div className="mb-6">
