@@ -20,5 +20,5 @@ export async function GET(request: NextRequest) {
   }
 
   if (!ok) return NextResponse.redirect(new URL("/login?error=enlace", url.origin));
-  return NextResponse.redirect(new URL(type === "recovery" ? "/restablecer" : next, url.origin));
+  return NextResponse.redirect(new URL(next, url.origin));
 }

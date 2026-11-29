@@ -5,14 +5,12 @@ import { CircleCheck, CircleDashed, LogOut } from "lucide-react";
 import { Alert, Button, Card, CardHeader, Field, Input, PageHeader } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { loadDemoData, removeDemoData } from "@/lib/demo";
-import { normalizePhone } from "@/lib/phone";
 
-interface Status { supabase: boolean; email: boolean }
+interface Status { supabase: boolean }
 
-export function SettingsView({ email, fullName, phone: initialPhone, userId, status, isAdmin }: { email: string; fullName: string; phone: string; userId: string; status: Status; isAdmin: boolean }) {
+export function SettingsView({ email, fullName, userId, status, isAdmin }: { email: string; fullName: string; userId: string; status: Status; isAdmin: boolean }) {
   const router = useRouter();
   const [name, setName] = useState(fullName);
-  const [phone, setPhone] = useState(initialPhone);
   const [msg, setMsg] = useState<{ tone: "positive" | "negative"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pw, setPw] = useState("");
@@ -27,7 +25,6 @@ export function SettingsView({ email, fullName, phone: initialPhone, userId, sta
 
   const integrations = [
     { label: "Base de datos y autenticación (Supabase)", ok: status.supabase },
-    { label: "Recordatorios de pago por correo (Gmail)", ok: status.email },
   ];
 
   return (
@@ -39,12 +36,11 @@ export function SettingsView({ email, fullName, phone: initialPhone, userId, sta
         <Card>
           <CardHeader title="Perfil" />
           <form className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); void run("profile", async () => {
-            const { error } = await createClient().from("profiles").update({ full_name: name.trim(), phone: normalizePhone(phone) || null, updated_at: new Date().toISOString() }).eq("id", userId);
+            const { error } = await createClient().from("profiles").update({ full_name: name.trim(), updated_at: new Date().toISOString() }).eq("id", userId);
             if (error) throw new Error(error.message);
           }, "Perfil actualizado."); }}>
             <Field label="Nombre"><Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Correo electrónico"><Input value={email} disabled /></Field>
-            <Field label="Teléfono (opcional)" hint="Para avisos de pago por WhatsApp."><Input type="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} placeholder="+56 9 1234 5678" /></Field>
             <Field label="Moneda"><Input value="Peso chileno (CLP)" disabled /></Field>
             <Button type="submit" loading={busy === "profile"}>Guardar</Button>
           </form>

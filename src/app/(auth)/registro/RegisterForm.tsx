@@ -6,13 +6,11 @@ import { MailCheck } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
-import { normalizePhone } from "@/lib/phone";
 
 export function RegisterForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +25,7 @@ export function RegisterForm() {
       email: email.trim(),
       password,
       options: {
-        data: { full_name: name.trim(), phone: normalizePhone(phone) },
+        data: { full_name: name.trim() },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
       },
     });
@@ -59,9 +57,6 @@ export function RegisterForm() {
         </Field>
         <Field label="Correo electrónico">
           <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.cl" />
-        </Field>
-        <Field label="Teléfono (opcional)" hint="Para avisarte por WhatsApp cuando se acerque tu fecha de pago.">
-          <Input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+56 9 1234 5678" maxLength={20} />
         </Field>
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
           <Input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />

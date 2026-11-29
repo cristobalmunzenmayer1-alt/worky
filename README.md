@@ -55,10 +55,7 @@ Comandos útiles: `npm run typecheck`, `npm run build`.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente + servidor | Sí | Clave pública (`sb_publishable_…`). Segura en el navegador gracias a RLS |
 | `NEXT_PUBLIC_APP_URL` | cliente + servidor | Recomendada | URL pública, p. ej. `https://worky.vercel.app` |
 | `TRIAL_DAYS` | servidor + middleware | No | Días de prueba gratuita (por defecto 7) |
-| `CRON_SECRET` | **solo servidor** | Para recordatorios | Secreto de la tarea diaria. Su hash está en `private.cron_config` |
-| `GMAIL_USER` | **solo servidor** | Para recordatorios | Cuenta de Gmail que envía los recordatorios |
-| `GMAIL_APP_PASSWORD` | **solo servidor** | Para recordatorios | Contraseña de aplicación de Google (16 caracteres) |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | cliente + servidor | Recomendada | Correo de contacto que aparece en Términos y Privacidad |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | cliente + servidor | Recomendada | Correo de contacto: aparece en Recuperar contraseña, Términos y Privacidad |
 | `GOOGLE_SITE_VERIFICATION` | servidor | No | Código de verificación de Google Search Console |
 
 Ningún secreto se expone al navegador: solo las variables `NEXT_PUBLIC_*` llegan al cliente.
@@ -107,7 +104,7 @@ Desde el panel **Clientes** el administrador además puede:
 - **Eliminar** permanentemente la cuenta de un cliente y todos sus datos (hay que escribir su correo para confirmar; los administradores no se pueden eliminar);
 - editar los **datos bancarios** que ven los clientes.
 
-Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`, `admin_delete_user`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
+Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`, `admin_delete_user`, `admin_set_password`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
 
 ### Agregar un administrador
 
@@ -122,9 +119,11 @@ Los administradores nunca quedan bloqueados por la prueba gratuita.
 
 ## Recordatorios de pago
 
-- **En la app:** cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso con el enlace para pagar.
-- **Desde el panel:** el filtro *Por vencer* y los botones **Recordar** (correo con el mensaje listo) y **WhatsApp** (si el cliente dejó su teléfono).
-- **Automático:** `vercel.json` programa `/api/cron/reminders` todos los días a las 13:00 UTC. Envía un correo cuando la prueba o el plan vence en ≤3 días y otro si venció hace ≤7 días (una vez por vencimiento, registrado en `reminder_log`). Requiere `GMAIL_USER` y `GMAIL_APP_PASSWORD`; sin ellas la tarea no envía nada.
+Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.
+
+## Contraseñas olvidadas
+
+No se envían correos automáticos. La página *¿Olvidaste tu contraseña?* le pide al cliente que escriba a `NEXT_PUBLIC_CONTACT_EMAIL` **desde el correo de su cuenta**, indicando la nueva contraseña que quiere. El administrador verifica el remitente y la asigna en el panel **Clientes** (ícono de llave, función `admin_set_password`).
 
 ## Escalabilidad
 

@@ -11,7 +11,6 @@ export default function SetupPage() {
   const s = integrationStatus();
   const items = [
     { ok: s.supabase, name: "Supabase (obligatorio)", vars: "NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY" },
-    { ok: s.email, name: "Recordatorios por correo (opcional)", vars: "GMAIL_USER, GMAIL_APP_PASSWORD" },
   ];
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">

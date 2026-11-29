@@ -1,48 +1,54 @@
-"use client";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useState } from "react";
-import { Alert, Button, Field, Input } from "@/components/ui/primitives";
-import { createClient } from "@/lib/supabase/client";
-import { AuthCard, authErrorMessage } from "../AuthCard";
+import { Mail, ShieldCheck } from "lucide-react";
+import { AuthCard } from "../AuthCard";
+
+export const metadata: Metadata = { title: "Recuperar contraseña" };
 
 export default function RecoverPage() {
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/restablecer`,
-    });
-    setLoading(false);
-    if (error) {
-      setError(/sending|smtp|email/i.test(error.message)
-        ? "No pudimos enviarte el correo en este momento. Escríbenos y te daremos una contraseña temporal para que vuelvas a entrar."
-        : authErrorMessage(error.message));
-      return;
-    }
-    setSent(true);
-  }
+  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
+  const body = [
+    "Hola, olvidé mi contraseña de WORKY.",
+    "",
+    "Mi nueva contraseña quiero que sea: (escríbela aquí, mínimo 8 caracteres)",
+    "",
+    "Te escribo desde el mismo correo de mi cuenta WORKY.",
+  ].join("\n");
+  const mailto = contact
+    ? `mailto:${contact}?subject=${encodeURIComponent("Cambio de contraseña WORKY")}&body=${encodeURIComponent(body)}`
+    : null;
 
   return (
-    <AuthCard title="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva."
+    <AuthCard title="¿Olvidaste tu contraseña?" subtitle="Te ayudamos a recuperar tu acceso."
       footer={<Link href="/login" className="font-medium text-ink hover:underline">Volver a iniciar sesión</Link>}>
-      {sent ? (
-        <Alert tone="positive">Si existe una cuenta con <b>{email}</b>, recibirás un correo con el enlace en unos minutos.</Alert>
-      ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
-          {error && <Alert tone="negative">{error}</Alert>}
-          <Field label="Correo electrónico">
-            <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.cl" />
-          </Field>
-          <Button type="submit" className="w-full" loading={loading}>Enviar enlace</Button>
-          <p className="text-center text-xs text-muted">¿No te llega el correo? Revisa spam o escríbenos y te daremos una contraseña temporal.</p>
-        </form>
+      <ol className="space-y-4 text-sm text-ink-2">
+        <li className="flex gap-3">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">1</span>
+          <span>
+            Envía un correo{contact ? <> a <b className="break-all text-ink">{contact}</b></> : " al equipo de WORKY"} desde el{" "}
+            <b className="text-ink">mismo correo con el que creaste tu cuenta</b>.
+          </span>
+        </li>
+        <li className="flex gap-3">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">2</span>
+          <span>En el mensaje, escribe cuál quieres que sea tu <b className="text-ink">nueva contraseña</b> (mínimo 8 caracteres).</span>
+        </li>
+        <li className="flex gap-3">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">3</span>
+          <span>Te responderemos cuando esté lista y podrás ingresar con ella.</span>
+        </li>
+      </ol>
+
+      {mailto && (
+        <a href={mailto} className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-sm font-medium text-white shadow-soft transition hover:bg-ink/90">
+          <Mail className="size-4" />Escribir el correo
+        </a>
       )}
+
+      <div className="mt-6 flex gap-2.5 rounded-xl border border-line bg-canvas p-3 text-xs text-muted">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+        <span>Por tu seguridad, solo atendemos solicitudes enviadas desde el correo de la cuenta. Cuando vuelvas a entrar, te recomendamos cambiarla de nuevo en Configuración → Contraseña.</span>
+      </div>
     </AuthCard>
   );
 }

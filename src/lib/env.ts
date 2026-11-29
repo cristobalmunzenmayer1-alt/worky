@@ -17,7 +17,6 @@ export function isSupabaseConfigured() {
 export function integrationStatus() {
   return {
     supabase: isSupabaseConfigured(),
-    email: Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
   };
 }
 
