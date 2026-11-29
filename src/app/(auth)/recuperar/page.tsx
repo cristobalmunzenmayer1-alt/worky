@@ -19,7 +19,12 @@ export default function RecoverPage() {
       redirectTo: `${window.location.origin}/auth/callback?next=/restablecer`,
     });
     setLoading(false);
-    if (error) { setError(authErrorMessage(error.message)); return; }
+    if (error) {
+      setError(/sending|smtp|email/i.test(error.message)
+        ? "No pudimos enviarte el correo en este momento. Escríbenos y te daremos una contraseña temporal para que vuelvas a entrar."
+        : authErrorMessage(error.message));
+      return;
+    }
     setSent(true);
   }
 
@@ -35,6 +40,7 @@ export default function RecoverPage() {
             <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.cl" />
           </Field>
           <Button type="submit" className="w-full" loading={loading}>Enviar enlace</Button>
+          <p className="text-center text-xs text-muted">¿No te llega el correo? Revisa spam o escríbenos y te daremos una contraseña temporal.</p>
         </form>
       )}
     </AuthCard>

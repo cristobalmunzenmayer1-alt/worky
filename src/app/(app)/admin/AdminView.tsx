@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Mail, MessageCircle, Search, Trash2, Users, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, KeyRound, Mail, MessageCircle, Search, Trash2, Users, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Stat } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
@@ -70,6 +70,7 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
   const [filter, setFilter] = useState<FilterValue>("");
   const [page, setPage] = useState(0);
   const [toDelete, setToDelete] = useState<AdminClient | null>(null);
+  const [tempPass, setTempPass] = useState<{ client: AdminClient; password: string } | null>(null);
   const [now] = useState(() => Date.now());
 
   // Búsqueda con pequeña espera para no consultar en cada tecla.
@@ -229,6 +230,16 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
                         {st !== "disabled" && (
                           <Button size="sm" variant="danger" loading={busy === `deactivate-${c.user_id}`} onClick={() => setAccess(c, "deactivate")}>Desactivar</Button>
                         )}
+                        <Button size="sm" variant="ghost" loading={busy === `pw-${c.user_id}`} title="Generar contraseña temporal" aria-label={`Contraseña temporal para ${c.email}`}
+                          onClick={async () => {
+                            if (!confirm(`¿Generar una contraseña temporal para ${c.full_name || c.email}? Su contraseña actual dejará de funcionar.`)) return;
+                            setBusy(`pw-${c.user_id}`); setError(null);
+                            const { data, error } = await createClient().rpc("admin_reset_password", { p_user: c.user_id });
+                            setBusy(null);
+                            if (error) setError(error.message); else setTempPass({ client: c, password: String(data) });
+                          }}>
+                          <KeyRound className="size-4" />
+                        </Button>
                         <Button size="sm" variant="ghost" className="text-negative hover:bg-negative-soft" onClick={() => { setNotice(null); setToDelete(c); }} aria-label={`Eliminar a ${c.email}`} title="Eliminar cuenta">
                           <Trash2 className="size-4" />
                         </Button>
@@ -252,6 +263,10 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
       </Card>
 
       {bank && <BankForm initial={bank} onSaved={loadSummary} />}
+
+      <Modal open={!!tempPass} onClose={() => setTempPass(null)} title="Contraseña temporal" description={tempPass?.client.email}>
+        {tempPass && <TempPassword client={tempPass.client} password={tempPass.password} appUrl={appUrl} onClose={() => setTempPass(null)} />}
+      </Modal>
 
       <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Eliminar cuenta permanentemente" description="Esta acción no se puede deshacer.">
         {toDelete && <DeleteForm client={toDelete} onCancel={() => setToDelete(null)}
@@ -333,5 +348,35 @@ function DeleteForm({ client, onCancel, onDeleted }: { client: AdminClient; onCa
         <Button type="submit" variant="danger" disabled={!match} loading={deleting}><Trash2 className="size-4" />Eliminar para siempre</Button>
       </div>
     </form>
+  );
+}
+
+function TempPassword({ client, password, appUrl, onClose }: { client: AdminClient; password: string; appUrl: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const name = client.full_name?.split(" ")[0] || "";
+  const text = [
+    `Hola${name ? ` ${name}` : ""}, te escribimos de WORKY.`,
+    `Tu nueva contraseña temporal es: ${password}`,
+    `Ingresa en ${appUrl}/login y luego cámbiala en Configuración > Contraseña.`,
+  ].join("\n");
+  const wa = whatsappNumber(client.phone);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-2">La contraseña anterior ya no funciona. Envíale esta al cliente; podrá cambiarla en Configuración.</p>
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
+        <code className="text-lg font-semibold tracking-wider">{password}</code>
+        <button type="button" aria-label="Copiar contraseña" className="rounded-lg p-2 text-muted hover:bg-black/[0.05] hover:text-ink"
+          onClick={async () => { try { await navigator.clipboard.writeText(password); setCopied(true); } catch { /* sin portapapeles */ } }}>
+          {copied ? <Check className="size-4 text-positive" /> : <Copy className="size-4" />}
+        </button>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <a href={`mailto:${encodeURIComponent(client.email)}?subject=${encodeURIComponent("Tu contraseña temporal de WORKY")}&body=${encodeURIComponent(text)}`}
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-4 text-sm font-medium shadow-soft hover:bg-canvas"><Mail className="size-4" />Enviar por correo</a>
+        {wa && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-4 text-sm font-medium text-positive shadow-soft hover:bg-positive-soft"><MessageCircle className="size-4" />WhatsApp</a>}
+        <Button onClick={onClose}>Listo</Button>
+      </div>
+    </div>
   );
 }
