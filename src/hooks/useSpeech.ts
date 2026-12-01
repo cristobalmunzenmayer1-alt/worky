@@ -12,6 +12,8 @@ interface SR {
   onresult: ((e: SREvent) => void) | null;
   onerror: ((e: SRErrorEvent) => void) | null;
   onend: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onaudiostart?: (() => void) | null;
 }
 type SRCtor = new () => SR;
 
@@ -21,70 +23,128 @@ function getCtor(): SRCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+const isMobile = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+/** Navegadores internos de apps (Instagram, Facebook, WhatsApp, TikTok…): el micrófono no funciona ahí. */
+export const isInAppBrowser = () =>
+  typeof navigator !== "undefined" && /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|TikTok|musical_ly|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
+
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Tu navegador bloqueó el micrófono. Permite el acceso al micrófono para este sitio y vuelve a intentarlo.",
-  "service-not-allowed": "Tu navegador no permite el dictado aquí. Puedes escribir tu día en el cuadro de texto.",
-  "audio-capture": "No encontramos un micrófono. Revisa que esté conectado.",
-  network: "El dictado necesita conexión a internet. Revisa tu conexión o escribe tu día.",
-  "language-not-supported": "Tu navegador no tiene dictado en español. Puedes escribir tu día.",
+  "not-allowed": "El micrófono está bloqueado. Toca el candado junto a la dirección de la página, permite el micrófono y vuelve a intentarlo.",
+  "service-not-allowed": "Este navegador no permite el dictado aquí. Abre WORKY en Chrome o Safari, o escribe tu día en el cuadro.",
+  "audio-capture": "No encontramos un micrófono. Revisa que esté conectado y que otra app no lo esté usando.",
+  network: "El dictado necesita internet. Revisa tu conexión o escribe tu día en el cuadro.",
+  "language-not-supported": "Tu navegador no tiene dictado en español. Puedes escribir tu día en el cuadro.",
 };
+
+/** Une los resultados de una sesión. Algunos Android repiten el texto acumulado: se evita duplicarlo. */
+function joinResults(e: SREvent): string {
+  const parts: string[] = [];
+  for (let i = 0; i < e.results.length; i++) {
+    const t = (e.results[i]?.[0]?.transcript ?? "").trim();
+    if (!t) continue;
+    const last = parts[parts.length - 1];
+    if (last && t.toLowerCase().startsWith(last.toLowerCase())) parts[parts.length - 1] = t;
+    else if (last && last.toLowerCase().startsWith(t.toLowerCase())) continue;
+    else parts.push(t);
+  }
+  return parts.join(" ");
+}
 
 /**
  * Dictado con el reconocimiento de voz del navegador (es-CL).
- * Entrega el texto definitivo por `onFinal` y el texto provisional en `interim`.
+ * - `live`: lo que se está escuchando ahora (se muestra en vivo).
+ * - `onCommit(texto)`: se llama con todo lo escuchado cuando termina cada frase o al detener,
+ *   aunque el navegador nunca lo haya marcado como "definitivo" (pasa en iPhone y Android).
  */
-export function useSpeech(onFinal: (text: string) => void) {
+export function useSpeech(onCommit: (text: string) => void) {
   const [supported, setSupported] = useState<boolean | null>(null);
+  const [inApp, setInApp] = useState(false);
   const [listening, setListening] = useState(false);
-  const [interim, setInterim] = useState("");
+  const [live, setLive] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [silent, setSilent] = useState(false);
   const rec = useRef<SR | null>(null);
   const wanted = useRef(false);
-  const cb = useRef(onFinal);
-  cb.current = onFinal;
+  const session = useRef("");
+  const heard = useRef(false);
+  const silenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cb = useRef(onCommit);
+  cb.current = onCommit;
 
-  useEffect(() => { setSupported(!!getCtor()); return () => { wanted.current = false; rec.current?.abort(); }; }, []);
+  useEffect(() => {
+    setSupported(!!getCtor());
+    setInApp(isInAppBrowser());
+    return () => { wanted.current = false; rec.current?.abort(); if (silenceTimer.current) clearTimeout(silenceTimer.current); };
+  }, []);
+
+  /** Guarda lo escuchado en la sesión actual (una sola vez). */
+  const commit = useCallback(() => {
+    const t = session.current.trim();
+    session.current = "";
+    setLive("");
+    if (t) cb.current(t);
+  }, []);
+
+  const begin = useCallback((r: SR) => {
+    try { r.start(); return true; } catch { return false; }
+  }, []);
 
   const start = useCallback(() => {
     const Ctor = getCtor();
     if (!Ctor) { setSupported(false); return; }
     setError(null);
+    setSilent(false);
+    heard.current = false;
+    session.current = "";
+    rec.current?.abort();
+
     const r = new Ctor();
     r.lang = "es-CL";
-    r.continuous = true;
+    // En celulares el modo continuo falla o duplica texto: se escucha por frases y se reanuda solo.
+    r.continuous = !isMobile();
     r.interimResults = true;
     r.maxAlternatives = 1;
+    r.onspeechstart = () => { heard.current = true; setSilent(false); };
     r.onresult = (e) => {
-      let live = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        const t = res[0]?.transcript ?? "";
-        if (res.isFinal) { if (t.trim()) cb.current(t.trim()); } else live += t;
-      }
-      setInterim(live);
+      if (rec.current !== r) return;
+      heard.current = true;
+      setSilent(false);
+      session.current = joinResults(e);
+      setLive(session.current);
     };
     r.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
       wanted.current = false;
-      setError(ERRORS[e.error] ?? "No pudimos usar el micrófono. Puedes escribir tu día en el cuadro de texto.");
+      setError(ERRORS[e.error] ?? `No pudimos usar el micrófono (${e.error}). Puedes escribir tu día en el cuadro.`);
     };
-    // Algunos navegadores cortan el dictado tras un silencio: se reanuda mientras el usuario no lo detenga.
     r.onend = () => {
-      setInterim("");
-      if (wanted.current) { try { r.start(); return; } catch { /* sigue abajo */ } }
+      if (rec.current !== r) return; // ya se detuvo y se guardó en stop()
+      commit();
+      if (wanted.current && begin(r)) return;
       wanted.current = false;
       setListening(false);
+      if (silenceTimer.current) clearTimeout(silenceTimer.current);
     };
+
     rec.current = r;
     wanted.current = true;
-    try { r.start(); setListening(true); } catch { wanted.current = false; setError("No pudimos iniciar el micrófono."); }
-  }, []);
+    if (!begin(r)) { wanted.current = false; setError("No pudimos iniciar el micrófono. Recarga la página e inténtalo de nuevo."); return; }
+    setListening(true);
+    if (silenceTimer.current) clearTimeout(silenceTimer.current);
+    silenceTimer.current = setTimeout(() => { if (wanted.current && !heard.current) setSilent(true); }, 7000);
+  }, [begin, commit]);
 
   const stop = useCallback(() => {
     wanted.current = false;
-    rec.current?.stop();
+    if (silenceTimer.current) clearTimeout(silenceTimer.current);
+    // Se guarda de inmediato lo escuchado: algunos navegadores nunca disparan el final.
+    commit();
+    const r = rec.current;
+    rec.current = null;
+    try { r?.stop(); } catch { /* ya detenido */ }
     setListening(false);
-  }, []);
+    setSilent(false);
+  }, [commit]);
 
-  return { supported, listening, interim, error, start, stop };
+  return { supported, inApp, listening, live, error, silent, start, stop };
 }

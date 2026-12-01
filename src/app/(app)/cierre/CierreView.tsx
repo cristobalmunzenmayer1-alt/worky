@@ -53,11 +53,15 @@ export function CierreView() {
   useEffect(() => { try { const t = localStorage.getItem(DRAFT_KEY); if (t) setText(t); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => { try { if (text) localStorage.setItem(DRAFT_KEY, text); else localStorage.removeItem(DRAFT_KEY); } catch { /* sin almacenamiento */ } }, [text]);
 
-  const speech = useSpeech((t) => setText((prev) => (prev.trim() ? `${prev.trim()}${/[.!?,]$/.test(prev.trim()) ? "" : ","} ${t}` : t)));
+  const joinText = (prev: string, t: string) => (prev.trim() ? `${prev.trim()}${/[.!?,]$/.test(prev.trim()) ? "" : ","} ${t}` : t);
+  const speech = useSpeech((t) => setText((prev) => joinText(prev, t)));
+  // Mientras se habla, el cuadro muestra en vivo lo que se va escuchando.
+  const shown = speech.listening && speech.live ? joinText(text, speech.live) : text;
 
   function organize() {
-    if (speech.listening) speech.stop();
-    const r = parseDay(text, { habits: habits.rows.map((h) => ({ id: h.id, name: h.name })), today });
+    const source = shown;
+    if (speech.listening) { speech.stop(); setText(source); }
+    const r = parseDay(source, { habits: habits.rows.map((h) => ({ id: h.id, name: h.name })), today });
     setItems(r.items);
     setIgnored(r.ignored);
     setErrors({});
@@ -191,16 +195,25 @@ export function CierreView() {
                   : "Habla normal, como le contarías a un amigo: “gasté 5 lucas en bencina, me pagaron el sueldo y fui al gym”."}
               </p>
             </div>
+            {speech.inApp && (
+              <div className="mb-3"><Alert tone="warning" title="Abre WORKY en tu navegador">
+                Estás dentro de otra app (Instagram, WhatsApp…) y ahí el micrófono no funciona. Toca los tres puntos y elige “Abrir en Chrome” o “Abrir en Safari”.
+              </Alert></div>
+            )}
             {speech.error && <div className="mb-3"><Alert tone="warning">{speech.error}</Alert></div>}
+            {speech.silent && (
+              <div className="mb-3"><Alert tone="warning" title="No te estoy escuchando">
+                Revisa que el navegador tenga permiso de micrófono y que no esté silenciado. Si sigue sin funcionar, escribe tu día en el cuadro.
+              </Alert></div>
+            )}
             <Field label="Lo que dijiste" hint="Puedes corregir, escribir o pegar texto aquí antes de ordenar.">
-              <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000}
+              <Textarea value={shown} readOnly={speech.listening} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000}
                 placeholder="Ej: Hoy gasté 12 lucas en el súper, me pagaron 50 mil por un pololo, medité y mañana a las 9 tengo reunión."
                 className="text-[15px]" />
             </Field>
-            {speech.interim && <p className="mt-2 text-sm italic text-muted">{speech.interim}…</p>}
             <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {text && <Button variant="ghost" onClick={() => setText("")}>Borrar texto</Button>}
-              <Button size="lg" onClick={organize} disabled={!text.trim()}><WandSparkles className="size-4" />Ordenar mi día</Button>
+              <Button size="lg" onClick={organize} disabled={!shown.trim()}><WandSparkles className="size-4" />Ordenar mi día</Button>
             </div>
           </Card>
 
