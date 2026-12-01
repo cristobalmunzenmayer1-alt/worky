@@ -1,5 +1,5 @@
 import {
-  ArrowDownRight, ArrowUpRight, ChartColumn, CalendarDays, CreditCard, FileUp, Gauge, LayoutDashboard,
+  ArrowDownRight, ArrowUpRight, ChartColumn, CalendarDays, CreditCard, Gauge, LayoutDashboard,
   ListChecks, ChartPie, PiggyBank, Settings, Target, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -10,7 +10,6 @@ export const NAV_MAIN: NavItem[] = [
   { href: "/resumen", label: "Resumen quincenal", icon: Gauge },
   { href: "/gastos", label: "Gastos", icon: ArrowDownRight },
   { href: "/ingresos", label: "Ingresos", icon: ArrowUpRight },
-  { href: "/importar", label: "Importar cartola", icon: FileUp },
   { href: "/presupuestos", label: "Presupuestos", icon: ChartPie },
   { href: "/ahorros", label: "Ahorros", icon: PiggyBank },
   { href: "/estadisticas", label: "Estadísticas", icon: ChartColumn },

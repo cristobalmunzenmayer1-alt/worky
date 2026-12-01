@@ -1,7 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, FileUp, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton, Textarea } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
 import { useCollection } from "@/hooks/useCollection";
@@ -97,7 +96,7 @@ export function TransactionsView({ kind }: { kind: Kind }) {
   return (
     <>
       <PageHeader title={cfg.title} description={cfg.description}
-        action={<div className="flex gap-2"><Link href="/importar"><Button variant="secondary"><FileUp className="size-4" /><span className="hidden sm:inline">Importar cartola</span><span className="sm:hidden">Importar</span></Button></Link><Button onClick={() => setCreating(true)}><Plus className="size-4" />Nuevo {cfg.singular}</Button></div>} />
+        action={<Button onClick={() => setCreating(true)}><Plus className="size-4" />Nuevo {cfg.singular}</Button>} />
 
       <Card className="mb-6 p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_180px_180px]">
