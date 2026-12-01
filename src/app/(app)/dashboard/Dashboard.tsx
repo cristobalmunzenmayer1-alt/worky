@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChartPie, PiggyBank, Plus, Target, Wallet,
-} from "lucide-react";
+  ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChartPie, PiggyBank, Plus, Target, Wallet, Mic } from "lucide-react";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, PageHeader, Progress, Skeleton, Stat } from "@/components/ui/primitives";
 import { IncomeExpenseBars, CategoryDonut } from "@/components/charts/Charts";
 import { CategoryList } from "@/components/finance/CategoryList";
@@ -67,6 +66,7 @@ export function Dashboard() {
     <>
       <PageHeader title="Dashboard" description={`Resumen de ${monthLabel(month).toLowerCase()}.`}
         action={<>
+          <Link href="/cierre"><Button variant="secondary"><Mic className="size-4" />Cierre del día</Button></Link>
           <Link href="/ingresos"><Button variant="secondary"><ArrowUpRight className="size-4" />Ingreso</Button></Link>
           <Link href="/gastos"><Button><Plus className="size-4" />Gasto</Button></Link>
         </>} />

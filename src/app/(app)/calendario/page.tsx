@@ -34,6 +34,7 @@ export default function CalendarPage() {
   const byDay = useMemo(() => {
     const m = new Map<string, CalendarEvent[]>();
     for (const e of events.rows) m.set(e.date, [...(m.get(e.date) ?? []), e]);
+    for (const list of m.values()) list.sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
     return m;
   }, [events.rows]);
 
@@ -61,8 +62,11 @@ export default function CalendarPage() {
         <div className="min-w-0 flex-1">
           <div className={cn("truncate text-sm font-medium", e.done && "text-muted line-through")}>{e.title}</div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
-            <span className={cn("size-1.5 rounded-full", k.dot)} />{k.label}
-            {showDate && <> · {dayLabel(e.date)} {d >= 0 && <>({d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`})</>}</>}
+            <span className={cn("size-1.5 shrink-0 rounded-full", k.dot)} />
+            <span className="truncate">
+              {e.time && <span className="font-medium tabular text-ink-2">{e.time.slice(0, 5)} · </span>}{k.label}
+              {showDate && <> · {dayLabel(e.date)} {d >= 0 && <>({d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`})</>}</>}
+            </span>
           </div>
         </div>
         {e.amount && <span className="text-sm tabular">{money(e.amount)}</span>}
@@ -145,6 +149,7 @@ function EventForm({ initial, defaultDate, onClose, onSubmit }: {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [kind, setKind] = useState<EventKind>(initial?.kind ?? "pago");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
+  const [time, setTime] = useState(initial?.time?.slice(0, 5) ?? "");
   const [amount, setAmount] = useState(initial?.amount ? String(Number(initial.amount)) : "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [saving, setSaving] = useState(false);
@@ -155,7 +160,7 @@ function EventForm({ initial, defaultDate, onClose, onSubmit }: {
     const n = amount ? Number(amount) : null;
     if (n !== null && (!Number.isFinite(n) || n <= 0)) return setError("El monto debe ser mayor a 0.");
     setSaving(true);
-    try { await onSubmit({ title: title.trim(), kind, date, amount: n ? Math.round(n) : null, notes: notes.trim() }); onClose(); }
+    try { await onSubmit({ title: title.trim(), kind, date, time: time || null, amount: n ? Math.round(n) : null, notes: notes.trim() }); onClose(); }
     catch (err) { setError((err as Error).message); setSaving(false); }
   }
   return (
@@ -166,6 +171,7 @@ function EventForm({ initial, defaultDate, onClose, onSubmit }: {
         <Field label="Tipo"><Select value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>{KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</Select></Field>
         <Field label="Fecha"><Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
       </div>
+      <Field label="Hora" hint="Opcional"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
       {kind === "pago" && <Field label="Monto (CLP)" hint="Opcional"><Input type="number" inputMode="numeric" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} className="tabular" /></Field>}
       <Field label="Notas"><Textarea maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Opcional" /></Field>
       <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button><Button type="submit" loading={saving}>Guardar</Button></div>

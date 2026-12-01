@@ -131,6 +131,21 @@ Al cerrar cada quincena (del 1 al 15 y del 16 a fin de mes) WORKY calcula un pun
 
 Los componentes sin datos se excluyen y el resto se re-escala. La página `/resumen` muestra el puntaje, el desglose, el avance de cada meta, recomendaciones y la evolución de las últimas quincenas. El Dashboard muestra la última quincena cerrada con una etiqueta "Nuevo" hasta que se abre el resumen.
 
+## Cierre del día por voz
+
+En **Cierre del día** (`/cierre`, también desde el Dashboard) el usuario cuenta su día hablando o escribiendo, y WORKY lo convierte en registros:
+
+1. **Grabar:** botón de micrófono con el reconocimiento de voz del navegador (`es-CL`, `src/hooks/useSpeech.ts`). Si el navegador no tiene dictado (p. ej. Firefox) se escribe o pega el texto. El texto queda guardado localmente hasta ordenarlo.
+2. **Entender:** `src/lib/voice/parse.ts` separa varias acciones en una misma frase y reconoce, sin servicios externos:
+   - montos coloquiales: lucas, luca y media, gamba (100), quina (500), palo / medio palo, "5k", "$5.000", "veinticinco mil quinientos";
+   - fechas y horas: hoy, ayer, anteayer, mañana, pasado mañana, "el viernes", "el 15", "el 5 de enero", "a las 5 de la tarde", "8 y media", mediodía;
+   - gastos (gasté, pagué, compré, eché, cargué…), ingresos (me pagaron, me depositaron, vendí, me devolvieron…), eventos (tengo, recuérdame, hay que, reunión, cita, cumpleaños…) y hábitos (los del usuario por nombre, o fui al gym, leí, medité…);
+   - categoría por palabras clave chilenas (bencina, Bip, Líder, carrete, gastos comunes, farmacia…).
+3. **Revisar:** vista previa agrupada en Gastos, Ingresos, Hábitos y Eventos. Cada ítem se puede editar, cambiar de tipo o quitar; también se pueden agregar ítems a mano.
+4. **Guardar:** cada ítem va a su tabla (`expenses`, `incomes`, `events`, `habit_logs`; los hábitos nuevos se crean en `habits`) con las mismas políticas RLS de siempre.
+
+Migración: `20261201000003_event_time.sql` agrega la hora opcional (`events.time`), que también se puede editar en el Calendario.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.
