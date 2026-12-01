@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownRight, ArrowUpRight, CalendarDays, CircleCheck, Info, ListChecks, Mic, Plus, RotateCcw, Square, Trash2, WandSparkles,
+  ArrowDownRight, ArrowUpRight, CalendarDays, CircleCheck, Info, Keyboard, ListChecks, Mic, Plus, RotateCcw, Square, Trash2, WandSparkles,
 } from "lucide-react";
 import { Alert, Badge, Button, Card, CardHeader, Field, Input, PageHeader, Select, Textarea, cn } from "@/components/ui/primitives";
 import { useCollection, translateError } from "@/hooks/useCollection";
-import { useSpeech } from "@/hooks/useSpeech";
+import { isIOS, useSpeech } from "@/hooks/useSpeech";
 import { createClient } from "@/lib/supabase/client";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, expenseLabel } from "@/lib/categories";
 import { fullDateLabel, todayISO } from "@/lib/dates";
@@ -47,6 +47,11 @@ export function CierreView() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved>({ expense: 0, income: 0, habit: 0, event: 0 });
+  // En iPhone el dictado web de Safari no es confiable: se usa el micrófono del teclado.
+  const [ios, setIos] = useState(false);
+  const [keyboardMode, setKeyboardMode] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { setIos(isIOS()); }, []);
   const today = todayISO();
 
   // Borrador local: si se recarga la página no se pierde lo dictado.
@@ -57,6 +62,25 @@ export function CierreView() {
   const speech = useSpeech((t) => setText((prev) => joinText(prev, t)));
   // Mientras se habla, el cuadro muestra en vivo lo que se va escuchando.
   const shown = speech.listening && speech.live ? joinText(text, speech.live) : text;
+
+  /** Abre el teclado del celular para dictar con su micrófono (debe llamarse dentro del toque). */
+  function startKeyboardDictation() {
+    if (speech.listening) speech.stop();
+    setKeyboardMode(true);
+    const el = textRef.current;
+    if (el) {
+      el.focus();
+      const end = el.value.length;
+      try { el.setSelectionRange(end, end); } catch { /* sin selección */ }
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
+  function onMic() {
+    if (speech.listening) return speech.stop();
+    if (ios || speech.supported === false) return startKeyboardDictation();
+    speech.start();
+  }
 
   function organize() {
     const source = shown;
@@ -179,21 +203,24 @@ export function CierreView() {
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card className="p-5 sm:p-6">
             <div className="flex flex-col items-center py-4 text-center">
-              <button type="button" onClick={speech.listening ? speech.stop : speech.start} disabled={speech.supported === false}
-                aria-label={speech.listening ? "Detener grabación" : "Empezar a grabar"} aria-pressed={speech.listening}
+              <button type="button" onClick={onMic}
+                aria-label={speech.listening ? "Detener grabación" : ios ? "Dictar con el teclado" : "Empezar a grabar"} aria-pressed={speech.listening}
                 className={cn("relative grid size-24 place-items-center rounded-full text-white shadow-lg transition active:scale-95 disabled:opacity-40",
                   speech.listening ? "bg-negative" : "bg-ink hover:scale-[1.03]")}>
                 {speech.listening && <span className="absolute inset-0 animate-ping rounded-full bg-negative/40" />}
                 {speech.listening ? <Square className="relative size-8 fill-current" /> : <Mic className="relative size-9" />}
               </button>
               <div className="mt-4 text-[17px] font-semibold">
-                {speech.listening ? "Te escucho… toca para terminar" : speech.supported === false ? "Escribe tu día abajo" : "Toca y cuéntame tu día"}
+                {speech.listening ? "Te escucho… toca para terminar" : "Toca y cuéntame tu día"}
               </div>
               <p className="mt-1 max-w-md text-sm text-muted">
-                {speech.supported === false
-                  ? "Tu navegador no tiene dictado por voz (prueba con Chrome, Edge o Safari). Igual puedes escribir o pegar el texto."
-                  : "Habla normal, como le contarías a un amigo: “gasté 5 lucas en bencina, me pagaron el sueldo y fui al gym”."}
+                Habla normal, como le contarías a un amigo: “gasté 5 lucas en bencina, me pagaron el sueldo y fui al gym”.
               </p>
+              {ios && !speech.listening && (
+                <button type="button" onClick={speech.start} className="mt-2 text-xs text-muted underline underline-offset-2">
+                  ¿Prefieres el micrófono de la página? Probar
+                </button>
+              )}
             </div>
             {speech.inApp && (
               <div className="mb-3"><Alert tone="warning" title="Abre WORKY en tu navegador">
@@ -201,13 +228,25 @@ export function CierreView() {
               </Alert></div>
             )}
             {speech.error && <div className="mb-3"><Alert tone="warning">{speech.error}</Alert></div>}
-            {speech.silent && (
-              <div className="mb-3"><Alert tone="warning" title="No te estoy escuchando">
-                Revisa que el navegador tenga permiso de micrófono y que no esté silenciado. Si sigue sin funcionar, escribe tu día en el cuadro.
+            {(speech.silent || speech.error) && !keyboardMode && (
+              <div className="mb-3"><Alert tone="warning" title={speech.silent ? "No te estoy escuchando" : "Usa el micrófono del teclado"}>
+                <span className="block">Puedes dictar con el micrófono 🎤 de tu teclado: funciona siempre y escribe directo en el cuadro.</span>
+                <Button size="sm" variant="secondary" className="mt-2" onClick={startKeyboardDictation}><Keyboard className="size-3.5" />Dictar con el teclado</Button>
               </Alert></div>
             )}
+            {keyboardMode && (
+              <div className="mb-3 rounded-2xl border border-accent/30 bg-accent-soft p-4 text-sm text-ink">
+                <div className="flex items-center gap-2 font-semibold"><Keyboard className="size-4 text-accent" />Dicta con tu teclado</div>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
+                  <li>Toca el <b className="text-ink">micrófono 🎤</b> del teclado ({ios ? "abajo a la derecha" : "arriba o junto a la barra espaciadora"}).</li>
+                  <li>Cuenta tu día: el texto se escribe solo en el cuadro.</li>
+                  <li>Cuando termines, toca <b className="text-ink">Ordenar mi día</b>.</li>
+                </ol>
+                {ios && <p className="mt-2 text-xs text-muted">¿No ves el micrófono? Actívalo en Ajustes → General → Teclado → Activar dictado.</p>}
+              </div>
+            )}
             <Field label="Lo que dijiste" hint="Puedes corregir, escribir o pegar texto aquí antes de ordenar.">
-              <Textarea value={shown} readOnly={speech.listening} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000}
+              <Textarea ref={textRef} value={shown} readOnly={speech.listening} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000}
                 placeholder="Ej: Hoy gasté 12 lucas en el súper, me pagaron 50 mil por un pololo, medité y mañana a las 9 tengo reunión."
                 className="text-[15px]" />
             </Field>

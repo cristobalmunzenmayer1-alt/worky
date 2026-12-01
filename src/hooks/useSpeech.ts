@@ -23,6 +23,10 @@ function getCtor(): SRCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** iPhone/iPad (todos sus navegadores usan el motor de Safari). */
+export const isIOS = () =>
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 const isMobile = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 /** Navegadores internos de apps (Instagram, Facebook, WhatsApp, TikTok…): el micrófono no funciona ahí. */
 export const isInAppBrowser = () =>
