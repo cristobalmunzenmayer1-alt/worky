@@ -427,6 +427,58 @@ function splitText(text: string): string[] {
     }
     out.push(text.slice(s + last, e));
   }
+  return out.flatMap(splitAtVerbs).map((x) => x.trim()).filter((x) => x.replace(/[^\p{L}\p{N}]/gu, "").length > 0);
+}
+
+/**
+ * Sin comas ("gasté 5.000 en Uber me pagaron el sueldo mañana a las 10 tengo dentista"):
+ * corta antes de un verbo que empieza otra acción, si lo anterior ya era una acción.
+ */
+const NEW_ACTION = /\s+(?:me\s+(?:pagaron|depositaron|transfirieron|transfirio|llego|llegaron|devolvieron|devolvio|regalaron|abonaron)|recibi|gane|cobre|vendi|gaste|pague|compre|eche|cargue|fui|hice|lei|medite|corri|entrene|camine|estudie|nade|trote|tengo|tenemos|recuerdame|hay\s+que|pasado\s+manana|manana)\b/g;
+const HAS_ACTION = /\$?\d[\d.,]{2,}|\b\d+\s*(?:k|mil|lucas?)\b|\b(?:lucas?|mil)\b/;
+function splitAtVerbs(piece: string): string[] {
+  const f = fold(piece);
+  const out: string[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  NEW_ACTION.lastIndex = 0;
+  while ((m = NEW_ACTION.exec(f))) {
+    const left = f.slice(last, m.index);
+    const word = m[0].trim();
+    if (word.startsWith("manana") && /(?:\b(?:de|en|por)\s+la|\besta|\bpasado)\s*$/.test(left)) continue;
+    const isAction = HAS_ACTION.test(left) || EXP_STRONG.test(left) || INC_STRONG.test(left) || HABIT_VERB.test(left) || EVENT_KW.test(left);
+    if (!isAction) continue;
+    out.push(piece.slice(last, m.index));
+    last = m.index + m[0].length - word.length;
+  }
+  out.push(piece.slice(last));
+  return out;
+}
+
+/**
+ * Una frase con varios montos son varias acciones, aunque no haya comas ni "y"
+ * (el dictado del iPhone casi nunca pone comas):
+ *   "gasté 12.000 en la Copec 5.000 en Uber"      → monto antes de la descripción
+ *   "gasté en la Copec 12.000 en el Uber 5.000"   → monto después de la descripción
+ */
+const LEAD_FILLER = /\b(?:hoy|ayer|anteayer|manana|me|nos|le|se|y|e|tambien|ademas|despues|luego|igual|gaste|gastamos|pague|pagamos|compre|compramos|eche|cargue|recargue|invite|tome|pedi|pagaron|pago|depositaron|transfirieron|transfirio|recibi|gane|cobre|vendi|devolvieron|regalaron|dieron|dio|llego|salio|costo|tengo\s+que|hay\s+que|debo|unos|unas|como|cerca\s+de)\b/g;
+function splitByAmounts(piece: string, lucasContext: boolean): string[] {
+  const c = new Clause(piece);
+  takeTime(c);
+  takeDate(c);
+  const spans: Amount[] = [];
+  for (let a = takeAmount(c, lucasContext); a; a = takeAmount(c, lucasContext)) spans.push(a);
+  if (spans.length < 2) return [piece];
+  spans.sort((x, y) => x.s - y.s);
+  const lead = fold(piece.slice(0, spans[0].s)).replace(LEAD_FILLER, " ");
+  const descBefore = cleanText(lead).length > 0;
+  const cuts = descBefore
+    ? spans.slice(0, -1).map((a) => a.e) // cortar justo después de cada monto (menos el último)
+    : spans.slice(1).map((a) => a.s); // cortar justo antes de cada monto (menos el primero)
+  const out: string[] = [];
+  let from = 0;
+  for (const cut of cuts) { out.push(piece.slice(from, cut)); from = cut; }
+  out.push(piece.slice(from));
   return out.map((x) => x.trim()).filter((x) => x.replace(/[^\p{L}\p{N}]/gu, "").length > 0);
 }
 
@@ -462,7 +514,7 @@ export function parseDay(text: string, opts: { habits: HabitRef[]; today: string
   const lucasContext = /\b(?:lucas?|mil|k)\b/.test(fold(text));
   let prev = null as { type: ItemType; spec: DateSpec | null; cat?: string } | null;
 
-  for (const piece of splitText(text)) {
+  for (const piece of splitText(text).flatMap((p) => splitByAmounts(p, lucasContext))) {
     const c = new Clause(piece);
     const f = c.f;
     const time = takeTime(c);
