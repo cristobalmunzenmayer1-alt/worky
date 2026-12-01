@@ -131,6 +131,17 @@ Al cerrar cada quincena (del 1 al 15 y del 16 a fin de mes) WORKY calcula un pun
 
 Los componentes sin datos se excluyen y el resto se re-escala. La página `/resumen` muestra el puntaje, el desglose, el avance de cada meta, recomendaciones y la evolución de las últimas quincenas. El Dashboard muestra la última quincena cerrada con una etiqueta "Nuevo" hasta que se abre el resumen.
 
+## Importar cartola bancaria
+
+En **Importar cartola** (`/importar`, también desde Gastos e Ingresos) el usuario sube la cartola que descarga de la web de su banco (`.xls`, `.xlsx`, `.csv` o "Excel" en HTML). Todo se procesa en el navegador (`src/lib/cartola.ts`, librería `xlsx`); el archivo no se sube a ningún servidor.
+
+1. Se detectan automáticamente la fila de títulos y las columnas (fecha, descripción, monto o cargos/abonos). Si el formato no se reconoce, el usuario indica las columnas a mano.
+2. Cada movimiento se clasifica como gasto o ingreso y recibe una categoría sugerida (comercios chilenos conocidos + reglas aprendidas del usuario). Traspasos entre cuentas y pagos de tarjeta se omiten por defecto.
+3. El usuario revisa, corrige y confirma. Cada movimiento lleva un `import_hash` único por usuario, así que subir la misma cartola dos veces no duplica nada.
+4. Cuando el usuario cambia una categoría sugerida, se guarda una regla en `category_rules` y se aplica en las próximas cartolas.
+
+Migración: `20261201000001_cartola_import.sql` (columnas `source` e `import_hash` en `expenses`/`incomes`, tabla `category_rules` con RLS).
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.
