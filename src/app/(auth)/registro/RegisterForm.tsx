@@ -6,6 +6,7 @@ import { MailCheck } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
+import { OAuthButtons } from "../OAuthButtons";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -50,7 +51,8 @@ export function RegisterForm() {
   return (
     <AuthCard title="Crea tu cuenta" subtitle="Empieza a ordenar tu vida y tus finanzas."
       footer={<>¿Ya tienes cuenta? <Link href="/login" className="font-medium text-ink hover:underline">Iniciar sesión</Link></>}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <OAuthButtons />
+      <form onSubmit={onSubmit} className="mt-3 space-y-4">
         {error && <Alert tone="negative">{error}</Alert>}
         <Field label="Nombre">
           <Input autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={80} />

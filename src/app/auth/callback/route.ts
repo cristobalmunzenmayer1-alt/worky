@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
-/** Completa la confirmación de correo y la recuperación de contraseña. */
+/** Completa el ingreso con Google/Apple, la confirmación de correo y la recuperación de contraseña. */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");

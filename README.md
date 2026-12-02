@@ -78,6 +78,10 @@ Seguridad:
 
 Las migraciones están en `supabase/migrations/` (aplícalas en orden). Para aplicarlas en otro proyecto: pega el SQL en *SQL Editor* de Supabase o usa `supabase db push`.
 
+### Ingreso con Google y Apple
+
+Las páginas de ingreso y registro muestran **Continuar con Google** y **Continuar con Apple** solo cuando el proveedor está activado en Supabase (*Authentication → Sign In / Providers*); el correo sigue funcionando igual. La URL de retorno que piden Google y Apple es `https://<proyecto>.supabase.co/auth/v1/callback`. El nombre del perfil se toma de `full_name` o `name` (migración `20261202000001_oauth_profile_name.sql`).
+
 ### Configuración de Auth en Supabase (obligatoria)
 
 En **Authentication → URL Configuration**:

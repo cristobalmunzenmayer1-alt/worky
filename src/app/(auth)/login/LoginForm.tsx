@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
+import { OAuthButtons } from "../OAuthButtons";
 
 export function LoginForm() {
   const router = useRouter();
@@ -32,7 +33,8 @@ export function LoginForm() {
   return (
     <AuthCard title="Bienvenido de vuelta" subtitle="Ingresa a tu cuenta de WORKY."
       footer={<>¿No tienes cuenta? <Link href="/registro" className="font-medium text-ink hover:underline">Crear cuenta</Link></>}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <OAuthButtons next={next} />
+      <form onSubmit={onSubmit} className="mt-3 space-y-4">
         {error && <Alert tone="negative">{error}</Alert>}
         {params.get("restablecida") && <Alert tone="positive">Contraseña actualizada. Ya puedes ingresar.</Alert>}
         <Field label="Correo electrónico">
