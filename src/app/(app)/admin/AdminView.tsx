@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, KeyRound, Search, Trash2, Users, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, KeyRound, MessageSquare, Search, Trash2, Users, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Stat } from "@/components/ui/primitives";
+import { Alert, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Stat, Textarea } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { dayLabel, fullDateLabel, toISODate } from "@/lib/dates";
 import { money } from "@/lib/format";
@@ -52,6 +52,7 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
   const [page, setPage] = useState(0);
   const [toDelete, setToDelete] = useState<AdminClient | null>(null);
   const [pwClient, setPwClient] = useState<AdminClient | null>(null);
+  const [msgClient, setMsgClient] = useState<AdminClient | null>(null);
   const [now] = useState(() => Date.now());
 
   // Búsqueda con pequeña espera para no consultar en cada tecla.
@@ -196,6 +197,10 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
                         {st !== "disabled" && (
                           <Button size="sm" variant="danger" loading={busy === `deactivate-${c.user_id}`} onClick={() => setAccess(c, "deactivate")}>Desactivar</Button>
                         )}
+                        <Button size="sm" variant="ghost" title="Enviar mensaje" aria-label={`Enviar mensaje a ${c.email}`}
+                          onClick={() => { setNotice(null); setMsgClient(c); }}>
+                          <MessageSquare className="size-4" />
+                        </Button>
                         <Button size="sm" variant="ghost" title="Cambiar contraseña" aria-label={`Cambiar contraseña de ${c.email}`}
                           onClick={() => { setNotice(null); setPwClient(c); }}>
                           <KeyRound className="size-4" />
@@ -227,6 +232,11 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
       <Modal open={!!pwClient} onClose={() => setPwClient(null)} title="Cambiar contraseña" description={pwClient?.email}>
         {pwClient && <SetPasswordForm client={pwClient} onCancel={() => setPwClient(null)}
           onDone={() => { const email = pwClient.email; setPwClient(null); setNotice(`Contraseña actualizada para ${email}. Respóndele a su correo para avisarle.`); }} />}
+      </Modal>
+
+      <Modal open={!!msgClient} onClose={() => setMsgClient(null)} title="Enviar mensaje" description={msgClient?.email}>
+        {msgClient && <MessageForm client={msgClient} onCancel={() => setMsgClient(null)}
+          onSent={() => { const email = msgClient.email; setMsgClient(null); setNotice(`Mensaje enviado a ${email}. Lo verá al entrar a WORKY.`); }} />}
       </Modal>
 
       <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Eliminar cuenta permanentemente" description="Esta acción no se puede deshacer.">
@@ -343,6 +353,87 @@ function SetPasswordForm({ client, onCancel, onDone }: { client: AdminClient; on
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
         <Button type="submit" loading={saving} disabled={pw.length < 8 || !confirmed}>Guardar contraseña</Button>
+      </div>
+    </form>
+  );
+}
+
+type SentMessage = { id: string; body: string; created_at: string; read_at: string | null };
+
+const MAX_MSG = 1000;
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function MessageForm({ client, onCancel, onSent }: { client: AdminClient; onCancel: () => void; onSent: () => void }) {
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<SentMessage[] | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await createClient().rpc("admin_list_messages", { p_user: client.user_id });
+    if (error) { setError(error.message); setHistory([]); return; }
+    setHistory((data ?? []) as SentMessage[]);
+  }, [client.user_id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const text = body.trim();
+    if (!text) return setError("Escribe un mensaje.");
+    setSending(true); setError(null);
+    const { error } = await createClient().rpc("admin_send_message", { p_user: client.user_id, p_body: text });
+    setSending(false);
+    if (error) return setError(error.message);
+    onSent();
+  }
+
+  async function remove(id: string) {
+    const { error } = await createClient().rpc("admin_delete_message", { p_id: id });
+    if (error) return setError(error.message);
+    setHistory((h) => (h ?? []).filter((m) => m.id !== id));
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {error && <Alert tone="negative">{error}</Alert>}
+      <p className="text-sm text-ink-2">
+        <b className="text-ink">{client.full_name || client.email}</b> lo verá como aviso la próxima vez que entre a WORKY.
+      </p>
+      <Field label="Mensaje" hint={`${body.trim().length}/${MAX_MSG} caracteres`}>
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_MSG} rows={5}
+          placeholder="Hola, te escribo para contarte que…" autoFocus />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" loading={sending} disabled={!body.trim()}>Enviar mensaje</Button>
+      </div>
+
+      <div className="border-t border-line pt-4">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Mensajes enviados</p>
+        {history === null ? (
+          <Skeleton className="h-12 w-full" />
+        ) : history.length === 0 ? (
+          <p className="text-sm text-muted">Aún no le has enviado mensajes.</p>
+        ) : (
+          <ul className="max-h-56 space-y-2 overflow-y-auto pr-1">
+            {history.map((m) => (
+              <li key={m.id} className="rounded-lg border border-line bg-canvas p-3">
+                <p className="whitespace-pre-wrap break-words text-sm text-ink">{m.body}</p>
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+                  <span>
+                    {when(m.created_at)} · {m.read_at ? <span className="text-positive">Leído {when(m.read_at)}</span> : "Sin leer"}
+                  </span>
+                  <button type="button" onClick={() => remove(m.id)} className="rounded p-1 hover:bg-negative-soft hover:text-negative"
+                    aria-label="Borrar mensaje" title="Borrar mensaje">
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </form>
   );

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock, LogOut, Menu, X } from "lucide-react";
+import { ArrowRight, Clock, LogOut, Menu, MessageSquare, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
@@ -88,6 +88,7 @@ export function AppShell({ children, userName, email, access, isAdmin = false }:
         {!isAdmin && access.kind !== "locked" && access.daysLeft !== undefined && access.daysLeft <= 5 && pathname !== "/suscripcion" && (
           <PaymentReminder kind={access.kind} daysLeft={access.daysLeft} endsAt={access.endsAt} />
         )}
+        {!isAdmin && <AdminMessages />}
         {children}
       </main>
     </div>
@@ -130,5 +131,59 @@ function PaymentReminder({ kind, daysLeft, endsAt }: { kind: "active" | "trial";
       </span>
       <span className="inline-flex items-center gap-1 font-medium text-ink">Ver cómo pagar <ArrowRight className="size-4" /></span>
     </Link>
+  );
+}
+
+type ClientMessage = { id: string; body: string; created_at: string };
+
+/** Mensajes personalizados del administrador que el cliente aún no ha leído. */
+function AdminMessages() {
+  const [messages, setMessages] = useState<ClientMessage[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    createClient()
+      .from("client_messages")
+      .select("id, body, created_at")
+      .is("read_at", null)
+      .order("created_at", { ascending: true })
+      .then(({ data }) => { if (alive && data) setMessages(data as ClientMessage[]); });
+    return () => { alive = false; };
+  }, []);
+
+  async function markRead(id: string) {
+    setBusy(id);
+    await createClient().from("client_messages").update({ read_at: new Date().toISOString() }).eq("id", id);
+    setBusy(null);
+    setMessages((m) => m.filter((x) => x.id !== id));
+  }
+
+  if (messages.length === 0) return null;
+  return (
+    <div className="mb-6 space-y-3">
+      {messages.map((m) => (
+        <div key={m.id} role="status" className="flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-4 shadow-sm sm:flex-row sm:items-start">
+          <div className="flex min-w-0 flex-1 gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+              <MessageSquare className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">
+                Mensaje de WORKY
+                <span className="ml-2 font-normal text-muted">
+                  {new Date(m.created_at).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}
+                </span>
+              </p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-2">{m.body}</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => markRead(m.id)} disabled={busy === m.id}
+            className="h-9 shrink-0 self-end rounded-[10px] bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink/85 disabled:opacity-60 sm:self-start">
+            Entendido
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }
