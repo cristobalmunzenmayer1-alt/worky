@@ -105,10 +105,11 @@ Desde el panel **Clientes** el administrador además puede:
 - ver métricas: clientes, activos, en prueba, vencidos e ingreso mensual estimado;
 - **Activar 1 mes** o **Sumar 1 mes** manualmente (se acumula sobre el período vigente);
 - **Desactivar** a un cliente (pierde el acceso de inmediato);
+- **Enviar un mensaje personalizado** (ícono de mensaje): el cliente lo ve como aviso "Mensaje de WORKY" al entrar a la app y lo marca con *Entendido*; el administrador ve el historial con "Leído" / "Sin leer" y puede borrar mensajes (tabla `client_messages`, migración `20261203000001_client_messages.sql`);
 - **Eliminar** permanentemente la cuenta de un cliente y todos sus datos (hay que escribir su correo para confirmar; los administradores no se pueden eliminar);
 - editar los **datos bancarios** que ven los clientes.
 
-Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`, `admin_delete_user`, `admin_set_password`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
+Todas estas acciones pasan por funciones `security definer` de PostgreSQL (`admin_list_clients`, `admin_set_access`, `admin_review_payment`, `admin_delete_user`, `admin_set_password`, `admin_send_message`, `admin_list_messages`, `admin_delete_message`) que rechazan a quien no sea administrador. No se necesita ninguna clave secreta en el servidor.
 
 ### Agregar un administrador
 
