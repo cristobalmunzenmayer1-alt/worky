@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { computeAccess, isAlwaysAllowed } from "@/lib/access";
 import type { Subscription } from "@/lib/types";
 
-const PUBLIC_PATHS = ["/", "/login", "/registro", "/recuperar", "/auth", "/configurar", "/terminos", "/privacidad", "/robots.txt", "/sitemap.xml", "/opengraph-image"];
+const PUBLIC_PATHS = ["/", "/login", "/registro", "/recuperar", "/auth", "/configurar", "/terminos", "/privacidad", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/instalar", "/manifest.webmanifest", "/sw.js"];
 const AUTH_PAGES = ["/login", "/registro", "/recuperar"];
 
 const isPublic = (p: string) => PUBLIC_PATHS.some((x) => (x === "/" ? p === "/" : p === x || p.startsWith(x + "/")));

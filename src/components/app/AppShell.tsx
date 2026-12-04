@@ -6,6 +6,7 @@ import { ArrowRight, Clock, LogOut, Menu, MessageSquare, X } from "lucide-react"
 import { Logo } from "@/components/Logo";
 import { cn } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
+import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { NAV_ACCOUNT, NAV_ADMIN, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
 
 export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number; endsAt?: string }
@@ -89,6 +90,7 @@ export function AppShell({ children, userName, email, access, isAdmin = false }:
           <PaymentReminder kind={access.kind} daysLeft={access.daysLeft} endsAt={access.endsAt} />
         )}
         {!isAdmin && <AdminMessages />}
+        <InstallBanner />
         {children}
       </main>
     </div>

@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: "WORKY — Tu vida, tus finanzas, todo en orden.", description: DESCRIPTION },
   robots: { index: true, follow: true },
+  appleWebApp: { capable: true, title: "WORKY", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 

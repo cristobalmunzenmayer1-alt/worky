@@ -151,6 +151,14 @@ En **Cierre del día** (`/cierre`, también desde el Dashboard) el usuario cuent
 
 Migración: `20261201000003_event_time.sql` agrega la hora opcional (`events.time`), que también se puede editar en el Calendario.
 
+## App en el celular (PWA)
+
+WORKY se puede instalar como app desde el navegador, sin App Store ni Play Store: queda con su ícono en la pantalla de inicio y abre directo en `/dashboard`, en pantalla completa.
+
+- `src/app/manifest.ts` (nombre, colores, íconos en `public/icon-*.png`, accesos directos), `src/app/apple-icon.png` para iPhone y `public/sw.js` (service worker mínimo, sin caché).
+- **`/instalar`**: página pública con el botón *Instalar WORKY* (Chrome/Edge en Android y computador) o los pasos para iPhone (Compartir → Agregar a inicio). Es el enlace para compartir con clientes.
+- También está en **Configuración → App en tu celular**, y en el celular aparece un aviso que se puede cerrar.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.

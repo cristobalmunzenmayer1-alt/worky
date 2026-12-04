@@ -5,6 +5,7 @@ import { CircleCheck, CircleDashed, LogOut } from "lucide-react";
 import { Alert, Button, Card, CardHeader, Field, Input, PageHeader } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { loadDemoData, removeDemoData } from "@/lib/demo";
+import { InstallApp } from "@/components/pwa/InstallApp";
 
 interface Status { supabase: boolean }
 
@@ -68,6 +69,11 @@ export function SettingsView({ email, fullName, userId, status, isAdmin }: { ema
               <Button variant="danger" loading={busy === "undemo"} onClick={() => { if (confirm("¿Eliminar todos los registros marcados como [Demo]?")) void run("undemo", removeDemoData, "Datos de demostración eliminados."); }}>Eliminar demostración</Button>
             </div>
           </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="App en tu celular" description="Agrega WORKY a tu pantalla de inicio y ábrela con un toque." />
+          <div className="p-5"><InstallApp /></div>
         </Card>
 
         {isAdmin && (
