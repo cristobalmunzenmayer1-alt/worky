@@ -159,6 +159,15 @@ WORKY se puede instalar como app desde el navegador, sin App Store ni Play Store
 - **`/instalar`**: página pública con el botón *Instalar WORKY* (Chrome/Edge en Android y computador) o los pasos para iPhone (Compartir → Agregar a inicio). Es el enlace para compartir con clientes.
 - También está en **Configuración → App en tu celular**, y en el celular aparece un aviso que se puede cerrar.
 
+## Invita y gana (referidos)
+
+Cada usuario tiene un código (`profiles.referral_code`) y un enlace corto `/r/CODIGO` que lleva a `/registro?ref=CODIGO`. La página **Invita y gana** (`/invita`) muestra el enlace, botones para copiar, WhatsApp y compartir, y cuántos amigos se registraron, cuántos pagaron y cuántos meses ganó.
+
+- Registro con correo: el código viaja en los metadatos y `handle_new_user` guarda `referred_by`.
+- Registro con Google/Apple: el código queda en el navegador y la app llama a `claim_referral()` tras el primer ingreso (solo cuentas nuevas, nunca propias).
+- **Premio:** cuando un administrador activa o aprueba el pago de un invitado (`admin_set_access` → `grant_referral_reward`), quien lo invitó recibe **1 mes gratis**, una sola vez por amigo, sumado al final de su plan o de su prueba, más un mensaje dentro de la app. Los meses regalados no generan premios en cadena.
+- El cliente no puede editar `referred_by` ni el premio (permisos por columna). Migración: `20261206000001_referrals.sql`.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.

@@ -28,5 +28,5 @@ export function computeAccess(sub: Subscription | null, userCreatedAt: string, t
 }
 
 /** Rutas a las que se puede entrar aunque la suscripción no esté activa. */
-export const ALWAYS_ALLOWED = ["/suscripcion", "/configuracion", "/admin"];
+export const ALWAYS_ALLOWED = ["/suscripcion", "/configuracion", "/admin", "/invita"];
 export const isAlwaysAllowed = (p: string) => ALWAYS_ALLOWED.some((x) => p === x || p.startsWith(x + "/"));

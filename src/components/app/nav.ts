@@ -1,5 +1,5 @@
 import {
-  ArrowDownRight, ArrowUpRight, ChartColumn, CalendarDays, CreditCard, Gauge, LayoutDashboard, Mic,
+  ArrowDownRight, ArrowUpRight, ChartColumn, CalendarDays, CreditCard, Gauge, Gift, LayoutDashboard, Mic,
   ListChecks, ChartPie, PiggyBank, Settings, Target, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -25,5 +25,6 @@ export const NAV_ADMIN: NavItem[] = [
 ];
 export const NAV_ACCOUNT: NavItem[] = [
   { href: "/suscripcion", label: "Suscripción", icon: CreditCard },
+  { href: "/invita", label: "Invita y gana", icon: Gift },
   { href: "/configuracion", label: "Configuración", icon: Settings },
 ];

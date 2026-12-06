@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { MailCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Gift, MailCheck } from "lucide-react";
+import { REF_KEY, cleanRef } from "@/lib/referral";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
@@ -16,6 +17,18 @@ export function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [refCode, setRefCode] = useState<string | null>(null);
+
+  // ?ref=CODIGO viene del enlace de invitación. Se guarda también para Google/Apple.
+  useEffect(() => {
+    const fromUrl = cleanRef(new URLSearchParams(window.location.search).get("ref"));
+    let code = fromUrl;
+    try {
+      if (fromUrl) localStorage.setItem(REF_KEY, fromUrl);
+      else code = cleanRef(localStorage.getItem(REF_KEY));
+    } catch { /* sin almacenamiento */ }
+    setRefCode(code);
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,7 +39,7 @@ export function RegisterForm() {
       email: email.trim(),
       password,
       options: {
-        data: { full_name: name.trim() },
+        data: refCode ? { full_name: name.trim(), ref: refCode } : { full_name: name.trim() },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
       },
     });
@@ -51,6 +64,12 @@ export function RegisterForm() {
   return (
     <AuthCard title="Crea tu cuenta" subtitle="Empieza a ordenar tu vida y tus finanzas."
       footer={<>¿Ya tienes cuenta? <Link href="/login" className="font-medium text-ink hover:underline">Iniciar sesión</Link></>}>
+      {refCode && (
+        <div className="mb-4 flex items-center gap-2.5 rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-sm text-ink">
+          <Gift className="size-4 shrink-0 text-accent" />
+          <span>Te invitó un amigo. ¡Bienvenido a WORKY!</span>
+        </div>
+      )}
       <OAuthButtons />
       <form onSubmit={onSubmit} className="mt-3 space-y-4">
         {error && <Alert tone="negative">{error}</Alert>}
