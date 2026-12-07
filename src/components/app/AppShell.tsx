@@ -8,12 +8,13 @@ import { cn } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { ClaimReferral } from "@/components/app/ClaimReferral";
+import { TermsGate } from "@/components/app/TermsGate";
 import { NAV_ACCOUNT, NAV_ADMIN, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
 
 export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number; endsAt?: string }
 
-export function AppShell({ children, userName, email, access, isAdmin = false }: {
-  children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean;
+export function AppShell({ children, userName, email, access, isAdmin = false, needsTerms = false }: {
+  children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean; needsTerms?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -95,6 +96,7 @@ export function AppShell({ children, userName, email, access, isAdmin = false }:
         <ClaimReferral />
         {children}
       </main>
+      {needsTerms && <TermsGate onSignOut={signOut} />}
     </div>
   );
 }

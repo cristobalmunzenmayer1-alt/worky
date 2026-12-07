@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { dayLabel, fullDateLabel, toISODate } from "@/lib/dates";
 import { money } from "@/lib/format";
 import { PLAN_PRICE } from "@/lib/plan";
+import { PRIVACY_KINDS } from "../configuracion/DataRights";
 import type { AdminClient, BankDetails, PaymentReport } from "@/lib/types";
 
 type State = "admin" | "active" | "trial" | "expired" | "disabled";
@@ -102,8 +103,9 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
     await reloadAll();
     setBusy(null);
   }
+  const [boletas, setBoletas] = useState<Record<string, string>>({});
   const review = (id: string, approve: boolean) =>
-    act(`r-${id}`, () => createClient().rpc("admin_review_payment", { p_report: id, p_approve: approve }));
+    act(`r-${id}`, () => createClient().rpc("admin_review_payment", { p_report: id, p_approve: approve, p_boleta: approve ? (boletas[id] ?? "").trim() || null : null }));
   const setAccess = (c: AdminClient, action: "activate" | "deactivate") => {
     if (action === "deactivate" && !confirm(`¿Desactivar a ${c.full_name || c.email}? Perderá el acceso de inmediato.`)) return;
     return act(`${action}-${c.user_id}`, () => createClient().rpc("admin_set_access", { p_user: c.user_id, p_action: action, p_months: 1 }));
@@ -142,7 +144,9 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
                       {r.note && <> · “{r.note}”</>}
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Input className="h-8 w-36 text-sm" placeholder="N° boleta SII" maxLength={40} aria-label="Número de boleta"
+                      value={boletas[r.id] ?? ""} onChange={(e) => setBoletas((b) => ({ ...b, [r.id]: e.target.value }))} />
                     <Button size="sm" variant="secondary" loading={busy === `r-${r.id}`} onClick={() => { if (confirm("¿Rechazar este aviso de pago?")) void review(r.id, false); }}><X className="size-3.5" />Rechazar</Button>
                     <Button size="sm" loading={busy === `r-${r.id}`} onClick={() => review(r.id, true)}><Check className="size-3.5" />Aprobar y activar 1 mes</Button>
                   </div>
@@ -228,6 +232,9 @@ export function AdminView({ trialDays, appUrl }: { trialDays: number; appUrl: st
       </Card>
 
       {bank && <BankForm initial={bank} onSaved={loadSummary} />}
+
+      <PrivacyRequests />
+      <AuditLog />
 
       <Modal open={!!pwClient} onClose={() => setPwClient(null)} title="Cambiar contraseña" description={pwClient?.email}>
         {pwClient && <SetPasswordForm client={pwClient} onCancel={() => setPwClient(null)}
@@ -436,5 +443,103 @@ function MessageForm({ client, onCancel, onSent }: { client: AdminClient; onCanc
         )}
       </div>
     </form>
+  );
+}
+
+type PrivacyRow = { id: string; email: string; kind: string; message: string; status: string; response: string | null; created_at: string; resolved_at: string | null };
+
+/** Solicitudes de derechos (ARCOP) y reclamos: plazo legal de 30 días corridos. */
+function PrivacyRequests() {
+  const [rows, setRows] = useState<PrivacyRow[] | null>(null);
+  const [answer, setAnswer] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await createClient().rpc("admin_list_privacy_requests");
+    if (error) setError(error.message);
+    setRows((data as PrivacyRow[]) ?? []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function resolve(id: string) {
+    const text = (answer[id] ?? "").trim();
+    if (text.length < 5) { setError("Escribe una respuesta para el cliente."); return; }
+    setBusy(id); setError(null);
+    const { error } = await createClient().rpc("admin_resolve_privacy_request", { p_id: id, p_response: text });
+    setBusy(null);
+    if (error) { setError(error.message); return; }
+    await load();
+  }
+
+  const pending = rows?.filter((r) => r.status === "pendiente") ?? [];
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Solicitudes de privacidad y reclamos" description="Por ley debes responder dentro de 30 días corridos. La respuesta le llega al cliente como mensaje."
+        action={pending.length > 0 ? <Badge tone="warning">{pending.length}</Badge> : undefined} />
+      <div className="p-5 pt-3">
+        {error && <div className="mb-3"><Alert tone="negative">{error}</Alert></div>}
+        {rows === null ? <Skeleton className="h-16" /> : rows.length === 0 ? <p className="py-6 text-center text-sm text-muted">No hay solicitudes.</p> : (
+          <ul className="divide-y divide-line">
+            {rows.map((r) => {
+              const due = new Date(new Date(r.created_at).getTime() + 30 * 86_400_000);
+              const late = r.status === "pendiente" && due.getTime() < Date.now();
+              return (
+                <li key={r.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{PRIVACY_KINDS[r.kind]?.split(":")[0] ?? r.kind} <span className="font-normal text-muted">· {r.email}</span></span>
+                    {r.status === "respondida" ? <Badge tone="positive">Respondida</Badge>
+                      : <Badge tone={late ? "negative" : "warning"}>{late ? "Plazo vencido" : `Responder antes del ${due.toLocaleDateString("es-CL")}`}</Badge>}
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-ink-2">{r.message}</p>
+                  <p className="text-xs text-muted">Recibida el {new Date(r.created_at).toLocaleDateString("es-CL")}</p>
+                  {r.status === "respondida" ? (
+                    <p className="mt-2 rounded-lg bg-canvas p-2 text-[13px] text-ink-2"><b>Tu respuesta:</b> {r.response}</p>
+                  ) : (
+                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                      <Textarea rows={2} maxLength={1000} placeholder="Respuesta para el cliente" value={answer[r.id] ?? ""}
+                        onChange={(e) => setAnswer((a) => ({ ...a, [r.id]: e.target.value }))} />
+                      <Button size="sm" className="shrink-0 self-end" loading={busy === r.id} onClick={() => resolve(r.id)}>Responder</Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+type AuditRow = { created_at: string; admin_email: string | null; action: string; target_email: string | null; details: Record<string, unknown> | null };
+const AUDIT_LABEL: Record<string, string> = {
+  activar: "Activó acceso", desactivar: "Desactivó acceso", "cambiar_contraseña": "Cambió contraseña",
+  eliminar_cuenta: "Eliminó cuenta", enviar_mensaje: "Envió mensaje", aprobar_pago: "Aprobó pago",
+  rechazar_pago: "Rechazó pago", responder_solicitud: "Respondió solicitud", cliente_elimino_su_cuenta: "Cliente eliminó su cuenta",
+};
+
+/** Bitácora de acciones administrativas (responsabilidad proactiva). */
+function AuditLog() {
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  useEffect(() => {
+    createClient().rpc("admin_list_audit", { p_limit: 50 }).then(({ data }) => setRows((data as AuditRow[]) ?? []));
+  }, []);
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Registro de acciones" description="Últimas 50 acciones sobre cuentas de clientes. No se puede editar ni borrar." />
+      <div className="p-5 pt-3">
+        {rows === null ? <Skeleton className="h-16" /> : rows.length === 0 ? <p className="py-6 text-center text-sm text-muted">Aún no hay acciones registradas.</p> : (
+          <ul className="divide-y divide-line text-sm">
+            {rows.map((r, i) => (
+              <li key={i} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <span><b className="font-medium">{AUDIT_LABEL[r.action] ?? r.action}</b>{r.target_email && <span className="text-muted"> · {r.target_email}</span>}
+                  {typeof r.details?.boleta === "string" && <span className="text-muted"> · boleta {r.details.boleta}</span>}</span>
+                <span className="text-xs text-muted">{new Date(r.created_at).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" })} · {r.admin_email ?? "sistema"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalIdentityLine } from "@/components/legal/LegalPage";
 import {
   ArrowDownRight, ArrowRight, CalendarDays, ChartColumn, Check, ChartPie, ListChecks, PiggyBank, ShieldCheck, Target,
 } from "lucide-react";
@@ -218,6 +219,7 @@ export default async function Landing() {
           </nav>
           <p>© {new Date().getFullYear()} WORKY · Tu vida, tus finanzas, todo en orden.</p>
         </div>
+        <LegalIdentityLine className="pb-6 text-center text-xs text-faint" />
       </footer>
     </div>
   );

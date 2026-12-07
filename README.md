@@ -168,6 +168,17 @@ Cada usuario tiene un código (`profiles.referral_code`) y un enlace corto `/r/C
 - **Premio:** cuando un administrador activa o aprueba el pago de un invitado (`admin_set_access` → `grant_referral_reward`), quien lo invitó recibe **1 mes gratis**, una sola vez por amigo, sumado al final de su plan o de su prueba, más un mensaje dentro de la app. Los meses regalados no generan premios en cadena.
 - El cliente no puede editar `referred_by` ni el premio (permisos por columna). Migración: `20261206000001_referrals.sql`.
 
+## Cumplimiento legal (Chile)
+
+- **Términos y privacidad** (`/terminos`, `/privacidad`): Ley 19.496 (consumidor) y Leyes 19.628 / 21.719 (datos personales). Versión vigente en `src/lib/legal.ts` (`TERMS_VERSION`); al cambiarla, todos deben aceptar de nuevo.
+- **Aceptación**: casilla obligatoria al registrarse (mayor de 18) y ventana bloqueante en la app para cuentas con Google/Apple o versiones antiguas (`accept_terms`).
+- **Retracto**: no aplica una vez activado el mes pagado (hay 7 días de prueba). Se informa y se acepta antes de cada aviso de pago (`withdrawal_notice_accepted`).
+- **Boleta**: el admin anota el N° de boleta del SII al aprobar un pago; el cliente lo ve en Suscripción.
+- **Derechos ARCOP**: Configuración → Tus datos y privacidad (descarga JSON, solicitudes/reclamos, eliminar cuenta). El admin responde en /admin (plazo 30 días).
+- **Bitácora**: toda acción del admin queda en `admin_audit` (visible en /admin, no editable).
+- **Identidad del responsable**: variables `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_LEGAL_RUT`, `NEXT_PUBLIC_LEGAL_ADDRESS` (se muestran en pies de página y textos legales).
+- Documentos internos: `docs/legal/`.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.

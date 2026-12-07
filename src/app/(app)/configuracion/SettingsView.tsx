@@ -6,6 +6,7 @@ import { Alert, Button, Card, CardHeader, Field, Input, PageHeader } from "@/com
 import { createClient } from "@/lib/supabase/client";
 import { loadDemoData, removeDemoData } from "@/lib/demo";
 import { InstallApp } from "@/components/pwa/InstallApp";
+import { DataRights } from "./DataRights";
 
 interface Status { supabase: boolean }
 
@@ -90,6 +91,8 @@ export function SettingsView({ email, fullName, userId, status, isAdmin }: { ema
           </ul>
         </Card>
         )}
+
+        {!isAdmin && <DataRights email={email} />}
       </div>
 
       <div className="mt-8">

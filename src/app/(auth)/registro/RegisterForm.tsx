@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Gift, MailCheck } from "lucide-react";
 import { REF_KEY, cleanRef } from "@/lib/referral";
+import { TERMS_VERSION } from "@/lib/legal";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, authErrorMessage } from "../AuthCard";
@@ -18,6 +19,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [refCode, setRefCode] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
 
   // ?ref=CODIGO viene del enlace de invitación. Se guarda también para Google/Apple.
   useEffect(() => {
@@ -33,13 +35,14 @@ export function RegisterForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password.length < 8) { setError("La contraseña debe tener al menos 8 caracteres."); return; }
+    if (!accepted) { setError("Para crear tu cuenta debes aceptar los Términos y la Política de privacidad."); return; }
     setLoading(true);
     setError(null);
     const { data, error } = await createClient().auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: refCode ? { full_name: name.trim(), ref: refCode } : { full_name: name.trim() },
+        data: { full_name: name.trim(), terms_version: TERMS_VERSION, ...(refCode ? { ref: refCode } : {}) },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
       },
     });
@@ -82,10 +85,17 @@ export function RegisterForm() {
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
           <Input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
+        <label className="flex items-start gap-2.5 text-sm text-ink-2">
+          <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-[var(--color-ink)]" aria-label="Acepto los términos y la política de privacidad" />
+          <span>
+            Acepto los <Link href="/terminos" target="_blank" className="underline">Términos y condiciones</Link> y la{" "}
+            <Link href="/privacidad" target="_blank" className="underline">Política de privacidad</Link>, y declaro ser mayor de 18 años.
+          </span>
+        </label>
         <Button type="submit" className="w-full" loading={loading}>Crear cuenta</Button>
         <p className="text-center text-xs text-muted">
-          Incluye prueba gratuita. Luego, WORKY PRO a $9.999 CLP/mes. Al crear tu cuenta aceptas los{" "}
-          <Link href="/terminos" className="underline">Términos</Link> y la <Link href="/privacidad" className="underline">Política de privacidad</Link>.
+          Incluye 7 días de prueba gratis, sin tarjeta. Luego, WORKY PRO a $9.999 CLP/mes (IVA incluido), solo si decides pagar.
         </p>
       </form>
     </AuthCard>

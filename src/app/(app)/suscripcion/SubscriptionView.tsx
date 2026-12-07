@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Send } from "lucide-react";
 import { Alert, Badge, Button, Card, CardHeader, Field, Input, PageHeader, Skeleton } from "@/components/ui/primitives";
@@ -32,6 +33,7 @@ export function SubscriptionView({ access, email, required }: { access: AccessSt
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
+  const [ack, setAck] = useState(false);
   const [msg, setMsg] = useState<{ tone: "positive" | "negative"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -56,11 +58,13 @@ export function SubscriptionView({ access, email, required }: { access: AccessSt
     e.preventDefault();
     const n = Number(amount);
     if (!Number.isFinite(n) || n <= 0) return setMsg({ tone: "negative", text: "Ingresa el monto transferido." });
+    if (!ack) return setMsg({ tone: "negative", text: "Confirma que leíste las condiciones del plan antes de enviar el aviso." });
     setSending(true); setMsg(null);
-    const { error } = await createClient().from("payment_reports").insert({ amount: Math.round(n), transfer_date: date, note: note.trim() });
+    const { error } = await createClient().from("payment_reports").insert({ amount: Math.round(n), transfer_date: date, note: note.trim(), withdrawal_notice_accepted: true });
     setSending(false);
     if (error) return setMsg({ tone: "negative", text: translateError(error.message) });
     setNote("");
+    setAck(false);
     setMsg({ tone: "positive", text: "¡Gracias! Recibimos tu aviso. Activaremos tu plan apenas confirmemos la transferencia." });
     await load();
   }
@@ -83,7 +87,7 @@ export function SubscriptionView({ access, email, required }: { access: AccessSt
             </div>
             <div className="mt-5 flex items-baseline gap-1.5">
               <span className="text-[40px] font-semibold tracking-tight tabular">{money(PLAN_PRICE)}</span>
-              <span className="text-muted">CLP / mes</span>
+              <span className="text-muted">CLP / mes · IVA incluido</span>
             </div>
             <p className="mt-2 text-sm text-muted">
               {isActive && endLabel ? <>Tu plan está pagado hasta el <b className="text-ink">{endLabel}</b>.</>
@@ -102,7 +106,7 @@ export function SubscriptionView({ access, email, required }: { access: AccessSt
                 <ul className="divide-y divide-line">
                   {reports.map((r) => (
                     <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                      <div><div className="font-medium tabular">{money(r.amount)}</div><div className="text-xs text-muted">Transferido el {dayLabel(r.transfer_date)}</div></div>
+                      <div><div className="font-medium tabular">{money(r.amount)}</div><div className="text-xs text-muted">Transferido el {dayLabel(r.transfer_date)}{r.boleta && <> · Boleta N° {r.boleta}</>}</div></div>
                       <Badge tone={REPORT_STATUS[r.status].tone}>{REPORT_STATUS[r.status].label}</Badge>
                     </li>
                   ))}
@@ -142,7 +146,23 @@ export function SubscriptionView({ access, email, required }: { access: AccessSt
                 <Field label="Fecha de la transferencia"><Input type="date" required max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
               </div>
               <Field label="Comentario" hint="Opcional: banco de origen, nombre del titular, etc."><Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-              <Button type="submit" loading={sending} disabled={!bankReady}><Send className="size-4" />Ya transferí</Button>
+              <div className="rounded-xl border border-line bg-canvas p-4 text-[13px] leading-relaxed text-ink-2">
+                <p className="font-medium text-ink">Condiciones antes de pagar</p>
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  <li>Precio: {money(PLAN_PRICE)} CLP por un mes de WORKY PRO, IVA incluido. Recibirás tu boleta electrónica.</li>
+                  <li>No hay renovación automática ni cobros sin tu acción: cada mes pagas solo si quieres seguir.</li>
+                  <li>
+                    <b className="text-ink">Sin derecho a retracto:</b> como tuviste 7 días de prueba gratis para conocer el servicio,
+                    una vez activado el mes pagado no aplica el derecho de retracto (art. 3 bis de la Ley 19.496), lo que
+                    se informa aquí de forma previa. Esto no afecta tus derechos si el servicio falla o no corresponde a lo ofrecido.
+                  </li>
+                </ul>
+                <label className="mt-3 flex items-start gap-2.5">
+                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-ink)]" />
+                  <span>Leí y acepto estas condiciones y los <Link href="/terminos" target="_blank" className="underline">Términos</Link>.</span>
+                </label>
+              </div>
+              <Button type="submit" loading={sending} disabled={!bankReady || !ack}><Send className="size-4" />Ya transferí</Button>
             </form>
           </Card>
         </div>

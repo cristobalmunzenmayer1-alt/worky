@@ -59,6 +59,7 @@ export type PaymentReportStatus = "pending" | "approved" | "rejected";
 export interface PaymentReport {
   id: string; user_id: string; amount: number; transfer_date: string; note: string;
   status: PaymentReportStatus; reviewed_at: string | null; created_at: string;
+  boleta?: string | null; withdrawal_notice_accepted?: boolean;
 }
 export interface AdminClient {
   user_id: string; email: string; full_name: string | null; phone: string | null; created_at: string;

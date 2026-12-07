@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalIdentityLine } from "@/components/legal/LegalPage";
 import { Logo } from "@/components/Logo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { Alert } from "@/components/ui/primitives";
@@ -19,10 +20,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {children}
         </div>
       </main>
-      <footer className="flex justify-center gap-4 px-6 py-6 text-xs text-faint">
-        <span>© {new Date().getFullYear()} WORKY</span>
-        <Link href="/terminos" className="hover:text-ink">Términos</Link>
-        <Link href="/privacidad" className="hover:text-ink">Privacidad</Link>
+      <footer className="px-6 py-6 text-xs text-faint">
+        <div className="flex justify-center gap-4">
+          <span>© {new Date().getFullYear()} WORKY</span>
+          <Link href="/terminos" className="hover:text-ink">Términos</Link>
+          <Link href="/privacidad" className="hover:text-ink">Privacidad</Link>
+        </div>
+        <LegalIdentityLine className="mt-1 text-center" />
       </footer>
     </div>
   );
