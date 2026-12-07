@@ -138,12 +138,12 @@ export function ResumenView() {
         <div className="px-3 pb-4 pt-2">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={history} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} stroke="#a1a1aa" />
-              <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} stroke="#a1a1aa" />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-faint)" />
+              <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-faint)" />
               <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }}
                 formatter={(v, _n, p) => [(p.payload as { real: number | null }).real === null ? "Sin datos" : `${v} / 100`, "Puntaje"]} />
               <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={36}>
-                {history.map((h) => <Cell key={h.name} fill={h.closed ? scoreColor(h.real) : "#d4d4d8"} />)}
+                {history.map((h) => <Cell key={h.name} fill={h.closed ? scoreColor(h.real) : "var(--color-line-strong)"} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>

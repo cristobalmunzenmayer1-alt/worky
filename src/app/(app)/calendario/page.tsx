@@ -71,7 +71,7 @@ export default function CalendarPage() {
         </div>
         {e.amount && <span className="text-sm tabular">{money(e.amount)}</span>}
         <div className="flex sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-          <button onClick={() => setModal({ open: true, event: e })} className="rounded-lg p-1.5 text-muted hover:bg-black/[0.05]" aria-label="Editar"><Pencil className="size-3.5" /></button>
+          <button onClick={() => setModal({ open: true, event: e })} className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.05]" aria-label="Editar"><Pencil className="size-3.5" /></button>
           <button onClick={() => del(e)} className="rounded-lg p-1.5 text-muted hover:bg-negative-soft hover:text-negative" aria-label="Eliminar"><Trash2 className="size-3.5" /></button>
         </div>
       </li>
@@ -107,10 +107,10 @@ export default function CalendarPage() {
               return (
                 <button key={iso} onClick={() => setSelected(iso)} onDoubleClick={() => { setSelected(iso); setModal({ open: true, event: null }); }}
                   className={cn("flex aspect-square flex-col items-center rounded-xl p-1 text-sm transition sm:aspect-[1.15] sm:items-start sm:p-2",
-                    isSel ? "bg-ink text-white" : "hover:bg-black/[0.04]", !inMonth && !isSel && "text-faint")}>
+                    isSel ? "bg-ink text-on-ink" : "hover:bg-ink/[0.04]", !inMonth && !isSel && "text-faint")}>
                   <span className={cn("grid size-6 place-items-center rounded-full text-[13px] tabular", iso === today && !isSel && "bg-accent text-white")}>{parseISODate(iso).getDate()}</span>
                   <span className="mt-auto flex gap-0.5">
-                    {evs.slice(0, 3).map((e) => <span key={e.id} className={cn("size-1.5 rounded-full", isSel ? "bg-white" : kindOf(e.kind).dot, e.done && "opacity-40")} />)}
+                    {evs.slice(0, 3).map((e) => <span key={e.id} className={cn("size-1.5 rounded-full", isSel ? "bg-on-ink" : kindOf(e.kind).dot, e.done && "opacity-40")} />)}
                   </span>
                 </button>
               );

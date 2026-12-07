@@ -179,6 +179,12 @@ Cada usuario tiene un código (`profiles.referral_code`) y un enlace corto `/r/C
 - **Identidad del responsable**: variables `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_LEGAL_RUT`, `NEXT_PUBLIC_LEGAL_ADDRESS` (se muestran en pies de página y textos legales).
 - Documentos internos: `docs/legal/`.
 
+## Modo oscuro y bienvenida guiada
+
+- **Modo oscuro**: tokens de color en `src/app/globals.css` (claro por defecto, oscuro con `prefers-color-scheme` o `data-theme="dark"` en `<html>`). Preferencia en `localStorage` (`worky-theme`), aplicada antes de pintar por `THEME_BOOT_SCRIPT` (`src/lib/theme.ts`). Selector en Configuración → Apariencia y botón luna/sol en el menú. Usa `text-on-ink` sobre `bg-ink` y `bg-scrim` en fondos de ventanas.
+- **Bienvenida guiada** (`src/components/onboarding/WelcomeWizard.tsx`): solo la primera vez; pregunta sueldo y metas, y crea el ingreso y la meta de ahorro.
+- **Tus primeros pasos** (`FirstSteps.tsx`, en el Dashboard): gasto, presupuesto, sueldo, meta, cierre del día y agregar a la pantalla de inicio; se marcan solos. Estado en `profiles.onboarding` (claves `welcome`, `close`, `app`, `hidden`) vía `onboarding_mark()`. Migración `20261208000001_onboarding.sql`.
+
 ## Recordatorios de pago
 
 Cuando a un cliente le quedan 5 días o menos (prueba o plan), ve un aviso dentro de la app con el enlace para pagar. En el panel, el filtro *Por vencer* muestra quiénes están por vencer.

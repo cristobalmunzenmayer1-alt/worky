@@ -165,7 +165,7 @@ export default function HabitsPage() {
 function TaskRow({ t, today, onToggle, onDelete }: { t: Task; today: string; onToggle: (t: Task) => void; onDelete: () => void }) {
   const overdue = !t.done && t.due_date && t.due_date < today;
   return (
-    <li className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-black/[0.02]">
+    <li className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-ink/[0.02]">
       <button onClick={() => onToggle(t)} aria-label={t.done ? "Marcar pendiente" : "Completar"}
         className={cn("grid size-5 shrink-0 place-items-center rounded-full border transition", t.done ? "border-positive bg-positive text-white" : "border-line-strong hover:border-ink")}>
         {t.done && <Check className="size-3" strokeWidth={3} />}

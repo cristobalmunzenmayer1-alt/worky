@@ -9,12 +9,14 @@ import { createClient } from "@/lib/supabase/client";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { ClaimReferral } from "@/components/app/ClaimReferral";
 import { TermsGate } from "@/components/app/TermsGate";
+import { ThemeToggle } from "@/components/theme/ThemeControls";
+import { WelcomeWizard } from "@/components/onboarding/WelcomeWizard";
 import { NAV_ACCOUNT, NAV_ADMIN, NAV_LIFE, NAV_MAIN, type NavItem } from "./nav";
 
 export interface ShellAccess { kind: "active" | "trial" | "locked"; daysLeft?: number; endsAt?: string }
 
-export function AppShell({ children, userName, email, access, isAdmin = false, needsTerms = false }: {
-  children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean; needsTerms?: boolean;
+export function AppShell({ children, userName, email, access, isAdmin = false, needsTerms = false, needsWelcome = false }: {
+  children: React.ReactNode; userName: string; email: string; access: ShellAccess; isAdmin?: boolean; needsTerms?: boolean; needsWelcome?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -41,14 +43,15 @@ export function AppShell({ children, userName, email, access, isAdmin = false, n
           </Link>
         )}
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
+          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-on-ink">
             {(userName || email).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] font-medium text-ink">{userName || "Mi cuenta"}</div>
             <div className="truncate text-xs text-muted">{email}</div>
           </div>
-          <button onClick={signOut} className="rounded-lg p-2 text-muted transition hover:bg-black/[0.05] hover:text-ink" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <ThemeToggle />
+          <button onClick={signOut} className="rounded-lg p-2 text-muted transition hover:bg-ink/[0.05] hover:text-ink" aria-label="Cerrar sesión" title="Cerrar sesión">
             <LogOut className="size-4" />
           </button>
         </div>
@@ -67,18 +70,18 @@ export function AppShell({ children, userName, email, access, isAdmin = false, n
       {/* Barra superior móvil */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/85 px-4 backdrop-blur lg:hidden">
         <Logo href="/dashboard" size={24} />
-        <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink-2 hover:bg-black/[0.05]" aria-label="Abrir menú">
+        <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink-2 hover:bg-ink/[0.05]" aria-label="Abrir menú">
           <Menu className="size-5" />
         </button>
       </header>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink/20 animate-fade-in" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-scrim animate-fade-in" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-canvas shadow-lift animate-fade-in">
             <div className="flex items-center justify-between px-6 py-5">
               <Logo href="/dashboard" size={24} />
-              <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-muted hover:bg-black/[0.05]" aria-label="Cerrar menú">
+              <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-muted hover:bg-ink/[0.05]" aria-label="Cerrar menú">
                 <X className="size-4" />
               </button>
             </div>
@@ -97,6 +100,7 @@ export function AppShell({ children, userName, email, access, isAdmin = false, n
         {children}
       </main>
       {needsTerms && <TermsGate onSignOut={signOut} />}
+      {!needsTerms && needsWelcome && access.kind !== "locked" && <WelcomeWizard userName={userName} />}
     </div>
   );
 }
@@ -112,7 +116,7 @@ function Group({ items, pathname, label }: { items: NavItem[]; pathname: string;
             <li key={href}>
               <Link href={href}
                 className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors",
-                  active ? "bg-surface font-medium text-ink shadow-soft ring-1 ring-line" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink")}>
+                  active ? "bg-surface font-medium text-ink shadow-soft ring-1 ring-line" : "text-ink-2 hover:bg-ink/[0.04] hover:text-ink")}>
                 <Icon className={cn("size-[17px]", active ? "text-ink" : "text-muted")} strokeWidth={1.75} />
                 {label}
               </Link>
@@ -185,7 +189,7 @@ function AdminMessages() {
             </div>
           </div>
           <button type="button" onClick={() => markRead(m.id)} disabled={busy === m.id}
-            className="h-9 shrink-0 self-end rounded-[10px] bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink/85 disabled:opacity-60 sm:self-start">
+            className="h-9 shrink-0 self-end rounded-[10px] bg-ink px-4 text-sm font-medium text-on-ink transition hover:bg-ink/85 disabled:opacity-60 sm:self-start">
             Entendido
           </button>
         </div>

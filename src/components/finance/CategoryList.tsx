@@ -11,7 +11,7 @@ export function CategoryList({ data }: { data: { label: string; total: number; c
             <span className="flex items-center gap-2 text-ink-2"><span className="size-2 rounded-full" style={{ background: d.color }} />{d.label}</span>
             <span className="tabular text-ink"><span className="mr-2 text-xs text-muted">{Math.round((d.total / Math.max(1, total)) * 100)}%</span>{money(d.total)}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-black/[0.05]">
+          <div className="h-1.5 rounded-full bg-ink/[0.05]">
             <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(d.total / max) * 100}%`, background: d.color }} />
           </div>
         </li>

@@ -6,7 +6,7 @@ import {
 import { money, moneyCompact } from "@/lib/format";
 import { monthShort } from "@/lib/dates";
 
-const axis = { stroke: "#a1a1aa", fontSize: 12, tickLine: false, axisLine: false } as const;
+const axis = { stroke: "var(--color-faint)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
 function TooltipBox({ active, payload, label, labelFormatter }: {
   active?: boolean; payload?: { name?: string; value?: number; color?: string }[]; label?: string;
@@ -31,19 +31,19 @@ export function IncomeExpenseBars({ data, height = 260 }: { data: { key: string;
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} barGap={4} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="#f0f0ee" />
+        <CartesianGrid vertical={false} stroke="var(--color-grid)" />
         <XAxis dataKey="key" tickFormatter={monthShort} {...axis} />
         <YAxis tickFormatter={moneyCompact} width={56} {...axis} />
-        <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<TooltipBox labelFormatter={monthShort} />} />
+        <Tooltip cursor={{ fill: "var(--color-track)" }} content={<TooltipBox labelFormatter={monthShort} />} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        <Bar dataKey="ingresos" name="Ingresos" fill="#12805c" radius={[6, 6, 0, 0]} maxBarSize={28} />
-        <Bar dataKey="gastos" name="Gastos" fill="#111113" radius={[6, 6, 0, 0]} maxBarSize={28} />
+        <Bar dataKey="ingresos" name="Ingresos" fill="var(--color-positive)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+        <Bar dataKey="gastos" name="Gastos" fill="var(--color-ink)" radius={[6, 6, 0, 0]} maxBarSize={28} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-export function TrendArea({ data, dataKey, name, color = "#2f6fed", height = 220 }: {
+export function TrendArea({ data, dataKey, name, color = "var(--color-accent)", height = 220 }: {
   data: Record<string, number | string>[]; dataKey: string; name: string; color?: string; height?: number;
 }) {
   const id = `g-${dataKey}`;
@@ -56,7 +56,7 @@ export function TrendArea({ data, dataKey, name, color = "#2f6fed", height = 220
             <stop offset="100%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="#f0f0ee" />
+        <CartesianGrid vertical={false} stroke="var(--color-grid)" />
         <XAxis dataKey="key" tickFormatter={monthShort} {...axis} />
         <YAxis tickFormatter={moneyCompact} width={56} {...axis} />
         <Tooltip content={<TooltipBox labelFormatter={monthShort} />} />

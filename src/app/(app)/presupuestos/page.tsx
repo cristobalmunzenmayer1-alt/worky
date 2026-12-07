@@ -99,7 +99,7 @@ export default function BudgetsPage() {
                   {s.level === "warn" && <Badge tone="warning">Cerca del límite</Badge>}
                 </div>
                 <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                  <button onClick={() => setEditing(s.budget)} className="rounded-lg p-1.5 text-muted hover:bg-black/[0.05]" aria-label="Editar"><Pencil className="size-4" /></button>
+                  <button onClick={() => setEditing(s.budget)} className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.05]" aria-label="Editar"><Pencil className="size-4" /></button>
                   <button onClick={() => onDelete(s.budget)} className="rounded-lg p-1.5 text-muted hover:bg-negative-soft hover:text-negative" aria-label="Eliminar"><Trash2 className="size-4" /></button>
                 </div>
               </div>

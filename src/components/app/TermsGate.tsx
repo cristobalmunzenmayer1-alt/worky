@@ -29,7 +29,7 @@ export function TermsGate({ onSignOut }: { onSignOut: () => void }) {
 
   if (done) return null;
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-ink/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-scrim p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="terms-title">
       <div className="w-full max-w-md rounded-[18px] border border-line bg-surface p-6 shadow-lift">
         <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent"><ShieldCheck className="size-5" /></span>
         <h2 id="terms-title" className="mt-4 text-lg font-semibold text-ink">Actualizamos nuestros términos</h2>

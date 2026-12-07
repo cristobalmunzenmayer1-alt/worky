@@ -23,24 +23,24 @@ export default function RecoverPage() {
       footer={<Link href="/login" className="font-medium text-ink hover:underline">Volver a iniciar sesión</Link>}>
       <ol className="space-y-4 text-sm text-ink-2">
         <li className="flex gap-3">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">1</span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-on-ink">1</span>
           <span>
             Envía un correo{contact ? <> a <b className="break-all text-ink">{contact}</b></> : " al equipo de WORKY"} desde el{" "}
             <b className="text-ink">mismo correo con el que creaste tu cuenta</b>.
           </span>
         </li>
         <li className="flex gap-3">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">2</span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-on-ink">2</span>
           <span>En el mensaje, escribe cuál quieres que sea tu <b className="text-ink">nueva contraseña</b> (mínimo 8 caracteres).</span>
         </li>
         <li className="flex gap-3">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">3</span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-on-ink">3</span>
           <span>Te responderemos cuando esté lista y podrás ingresar con ella.</span>
         </li>
       </ol>
 
       {mailto && (
-        <a href={mailto} className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-sm font-medium text-white shadow-soft transition hover:bg-ink/90">
+        <a href={mailto} className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-sm font-medium text-on-ink shadow-soft transition hover:bg-ink/90">
           <Mail className="size-4" />Escribir el correo
         </a>
       )}

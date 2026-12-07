@@ -180,6 +180,7 @@ export function CierreView() {
       setSaved(done);
       setText("");
       setStep("done");
+      void sb.rpc("onboarding_mark", { p_key: "close" }); // "Tus primeros pasos"
     } catch (e) {
       setSaved(done);
       const ok = Object.values(done).reduce((a, b) => a + b, 0);
@@ -205,8 +206,8 @@ export function CierreView() {
             <div className="flex flex-col items-center py-4 text-center">
               <button type="button" onClick={onMic}
                 aria-label={speech.listening ? "Detener grabación" : ios ? "Dictar con el teclado" : "Empezar a grabar"} aria-pressed={speech.listening}
-                className={cn("relative grid size-24 place-items-center rounded-full text-white shadow-lg transition active:scale-95 disabled:opacity-40",
-                  speech.listening ? "bg-negative" : "bg-ink hover:scale-[1.03]")}>
+                className={cn("relative grid size-24 place-items-center rounded-full shadow-lg transition active:scale-95 disabled:opacity-40",
+                  speech.listening ? "bg-negative text-white" : "bg-ink text-on-ink hover:scale-[1.03]")}>
                 {speech.listening && <span className="absolute inset-0 animate-ping rounded-full bg-negative/40" />}
                 {speech.listening ? <Square className="relative size-8 fill-current" /> : <Mic className="relative size-9" />}
               </button>

@@ -73,11 +73,11 @@ export default function StatsPage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader title="Balance neto mensual" />
-            <div className="px-3 pb-4 pt-2"><TrendArea data={series} dataKey="neto" name="Balance" color="#111113" /></div>
+            <div className="px-3 pb-4 pt-2"><TrendArea data={series} dataKey="neto" name="Balance" color="var(--color-ink)" /></div>
           </Card>
           <Card>
             <CardHeader title="Progreso de ahorro" description="Aportes acumulados en el período" />
-            <div className="px-3 pb-2 pt-2"><TrendArea data={cumulative} dataKey="ahorro" name="Ahorro acumulado" color="#2f6fed" /></div>
+            <div className="px-3 pb-2 pt-2"><TrendArea data={cumulative} dataKey="ahorro" name="Ahorro acumulado" color="var(--color-accent)" /></div>
             {progress.length > 0 && <div className="space-y-3 border-t border-line p-5">
               {progress.slice(0, 4).map((p) => (
                 <div key={p.goal.id}><div className="mb-1 flex justify-between text-[13px]"><span>{p.goal.name}</span><span className="tabular text-muted">{Math.round(p.pct)}%</span></div><Progress value={p.pct} tone={p.completed ? "positive" : "accent"} /></div>

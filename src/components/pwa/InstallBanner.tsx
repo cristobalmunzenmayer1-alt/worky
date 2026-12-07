@@ -34,11 +34,11 @@ export function InstallBanner() {
       </div>
       {canPrompt ? (
         <button type="button" onClick={async () => { if (await install()) close(); }}
-          className="h-8 shrink-0 rounded-[9px] bg-ink px-3 text-[13px] font-medium text-white">Instalar</button>
+          className="h-8 shrink-0 rounded-[9px] bg-ink px-3 text-[13px] font-medium text-on-ink">Instalar</button>
       ) : (
-        <Link href="/instalar" className="grid h-8 shrink-0 place-items-center rounded-[9px] bg-ink px-3 text-[13px] font-medium text-white">Ver cómo</Link>
+        <Link href="/instalar" className="grid h-8 shrink-0 place-items-center rounded-[9px] bg-ink px-3 text-[13px] font-medium text-on-ink">Ver cómo</Link>
       )}
-      <button type="button" onClick={close} aria-label="Cerrar" className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-black/[0.04]">
+      <button type="button" onClick={close} aria-label="Cerrar" className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/[0.04]">
         <X className="size-4" />
       </button>
     </div>

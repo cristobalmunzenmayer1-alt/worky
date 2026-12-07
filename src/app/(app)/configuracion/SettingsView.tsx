@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { loadDemoData, removeDemoData } from "@/lib/demo";
 import { InstallApp } from "@/components/pwa/InstallApp";
 import { DataRights } from "./DataRights";
+import { ThemePicker } from "@/components/theme/ThemeControls";
 
 interface Status { supabase: boolean }
 
@@ -70,6 +71,11 @@ export function SettingsView({ email, fullName, userId, status, isAdmin }: { ema
               <Button variant="danger" loading={busy === "undemo"} onClick={() => { if (confirm("¿Eliminar todos los registros marcados como [Demo]?")) void run("undemo", removeDemoData, "Datos de demostración eliminados."); }}>Eliminar demostración</Button>
             </div>
           </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Apariencia" description="Automático sigue la configuración de tu celular o computador." />
+          <div className="p-5"><ThemePicker /></div>
         </Card>
 
         <Card>

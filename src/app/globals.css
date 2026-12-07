@@ -20,6 +20,10 @@
   --color-negative-soft: #fdeeec;
   --color-warning: #b7791f;
   --color-warning-soft: #fdf5e6;
+  --color-on-ink: #ffffff;
+  --color-scrim: rgb(17 17 19 / 0.25);
+  --color-track: rgb(17 17 19 / 0.06);
+  --color-grid: #f0f0ee;
 
   --radius-card: 14px;
   --shadow-soft: 0 1px 2px rgb(17 17 19 / 0.04), 0 1px 1px rgb(17 17 19 / 0.02);
@@ -40,6 +44,60 @@
 
 :root { color-scheme: light; }
 
+/* Modo oscuro: automático según el sistema, o forzado con data-theme en <html>. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --color-canvas: #0e0e10;
+  --color-surface: #18181b;
+  --color-ink: #f4f4f5;
+  --color-ink-2: #d4d4d8;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-line: #26262b;
+  --color-line-strong: #3a3a41;
+  --color-accent: #5b8cf7;
+  --color-accent-soft: #1a2442;
+  --color-positive: #2fa877;
+  --color-positive-soft: #10281f;
+  --color-negative: #f06358;
+  --color-negative-soft: #341a19;
+  --color-warning: #e0a43b;
+  --color-warning-soft: #302510;
+  --color-on-ink: #111113;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-track: rgb(255 255 255 / 0.08);
+  --color-grid: #26262b;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 10px 30px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-canvas: #0e0e10;
+  --color-surface: #18181b;
+  --color-ink: #f4f4f5;
+  --color-ink-2: #d4d4d8;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-line: #26262b;
+  --color-line-strong: #3a3a41;
+  --color-accent: #5b8cf7;
+  --color-accent-soft: #1a2442;
+  --color-positive: #2fa877;
+  --color-positive-soft: #10281f;
+  --color-negative: #f06358;
+  --color-negative-soft: #341a19;
+  --color-warning: #e0a43b;
+  --color-warning-soft: #302510;
+  --color-on-ink: #111113;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-track: rgb(255 255 255 / 0.08);
+  --color-grid: #26262b;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 10px 30px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
 html, body {
   background: var(--color-canvas);
   color: var(--color-ink);
@@ -50,7 +108,7 @@ html, body {
 
 .tabular { font-variant-numeric: tabular-nums; }
 
-::selection { background: #2f6fed22; }
+::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

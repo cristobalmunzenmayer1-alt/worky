@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function InstalarPage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="px-6 py-6 sm:px-10"><Link href="/"><Logo /></Link></header>
+      <header className="px-6 py-6 sm:px-10"><Logo /></header>
       <main className="flex flex-1 justify-center px-4 pb-16 pt-4 sm:pt-10">
         <div className="w-full max-w-[440px] animate-fade-in">
           {/* eslint-disable-next-line @next/next/no-img-element */}

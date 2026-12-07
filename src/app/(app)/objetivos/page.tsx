@@ -59,7 +59,7 @@ export default function GoalsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="text-sm font-semibold">{g.title}</h3>
                           <div className="flex shrink-0 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                            <button onClick={() => setModal({ open: true, goal: g })} className="rounded-lg p-1.5 text-muted hover:bg-black/[0.05]" aria-label="Editar"><Pencil className="size-3.5" /></button>
+                            <button onClick={() => setModal({ open: true, goal: g })} className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.05]" aria-label="Editar"><Pencil className="size-3.5" /></button>
                             <button onClick={() => del(g)} className="rounded-lg p-1.5 text-muted hover:bg-negative-soft hover:text-negative" aria-label="Eliminar"><Trash2 className="size-3.5" /></button>
                           </div>
                         </div>
@@ -131,6 +131,6 @@ function ProgressSlider({ value, onCommit }: { value: number; onCommit: (v: numb
   return (
     <input type="range" min={0} max={100} step={5} value={v} aria-label="Progreso"
       onChange={(e) => setV(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit}
-      className="mt-2 w-full accent-[#111113]" />
+      className="mt-2 w-full accent-[var(--color-ink)]" />
   );
 }

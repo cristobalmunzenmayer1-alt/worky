@@ -354,7 +354,7 @@ function SetPasswordForm({ client, onCancel, onDone }: { client: AdminClient; on
         <Input value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="off" spellCheck={false} maxLength={72} />
       </Field>
       <label className="flex items-start gap-2.5 text-sm text-ink-2">
-        <input type="checkbox" className="mt-0.5 size-4 accent-[#111113]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+        <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-ink)]" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
         <span>Verifiqué que el correo con la solicitud llegó desde <b className="break-all text-ink">{client.email}</b>.</span>
       </label>
       <div className="flex justify-end gap-2 pt-2">

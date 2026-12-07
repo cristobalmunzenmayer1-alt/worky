@@ -11,6 +11,7 @@ import { budgetStatusFromMonthly, categoriesFromMonthly, monthTotal, seriesFromM
 import { useFinance, useSavingsProgress } from "@/hooks/useFinance";
 import { createClient } from "@/lib/supabase/client";
 import { ScoreCard } from "@/components/score/ScoreCard";
+import { FirstSteps } from "@/components/onboarding/FirstSteps";
 import { currentMonthKey, dayLabel, daysBetween, monthLabel, monthStart, shiftMonth, todayISO } from "@/lib/dates";
 import { expenseLabel, incomeLabel } from "@/lib/categories";
 import { money } from "@/lib/format";
@@ -73,6 +74,7 @@ export function Dashboard() {
 
       {error && <div className="mb-6"><Alert tone="negative">{error}</Alert></div>}
 
+      <FirstSteps />
       <ScoreCard />
 
       {isEmpty && (
@@ -163,7 +165,7 @@ export function Dashboard() {
               <ul className="divide-y divide-line">
                 {recent.map((r) => (
                   <li key={`${r.type}-${r.id}`} className="flex items-center gap-3 py-2.5">
-                    <div className={`grid size-8 shrink-0 place-items-center rounded-lg ${r.type === "gasto" ? "bg-black/[0.05] text-ink" : r.type === "ingreso" ? "bg-positive-soft text-positive" : "bg-accent-soft text-accent"}`}>
+                    <div className={`grid size-8 shrink-0 place-items-center rounded-lg ${r.type === "gasto" ? "bg-ink/[0.05] text-ink" : r.type === "ingreso" ? "bg-positive-soft text-positive" : "bg-accent-soft text-accent"}`}>
                       {r.type === "gasto" ? <ArrowDownRight className="size-4" /> : r.type === "ingreso" ? <ArrowUpRight className="size-4" /> : <PiggyBank className="size-4" />}
                     </div>
                     <div className="min-w-0 flex-1">

@@ -183,7 +183,7 @@ function Row({ label, value, copy, hint }: { label: string; value: string; copy?
       {copy && value && (
         <button type="button" aria-label={`Copiar ${label.toLowerCase()}`}
           onClick={async () => { try { await navigator.clipboard.writeText(typeof copy === "string" ? copy : value); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* sin permiso de portapapeles */ } }}
-          className="shrink-0 rounded-lg p-2 text-muted hover:bg-black/[0.05] hover:text-ink">
+          className="shrink-0 rounded-lg p-2 text-muted hover:bg-ink/[0.05] hover:text-ink">
           {done ? <Check className="size-4 text-positive" /> : <Copy className="size-4" />}
         </button>
       )}

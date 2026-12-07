@@ -7,9 +7,9 @@ export function cn(...xs: (string | false | null | undefined)[]) {
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-white hover:bg-ink/90 shadow-soft",
+  primary: "bg-ink text-on-ink hover:bg-ink/90 shadow-soft",
   secondary: "bg-surface text-ink border border-line-strong hover:bg-canvas shadow-soft",
-  ghost: "text-ink-2 hover:bg-black/[0.04]",
+  ghost: "text-ink-2 hover:bg-ink/[0.04]",
   danger: "bg-surface text-negative border border-line-strong hover:bg-negative-soft",
 };
 
@@ -121,7 +121,7 @@ export function Badge({ tone = "neutral", children, className }: {
   tone?: "neutral" | "positive" | "negative" | "warning" | "accent"; children: React.ReactNode; className?: string;
 }) {
   const tones = {
-    neutral: "bg-black/[0.05] text-ink-2",
+    neutral: "bg-ink/[0.05] text-ink-2",
     positive: "bg-positive-soft text-positive",
     negative: "bg-negative-soft text-negative",
     warning: "bg-warning-soft text-warning",
@@ -134,7 +134,7 @@ export function Progress({ value, tone = "accent", className }: { value: number;
   const colors = { accent: "bg-accent", positive: "bg-positive", warning: "bg-warning", negative: "bg-negative" };
   const v = Math.max(0, Math.min(100, value));
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]", className)} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.06]", className)} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
       <div className={cn("h-full rounded-full transition-[width] duration-500 ease-out", colors[tone])} style={{ width: `${v}%` }} />
     </div>
   );
@@ -188,5 +188,5 @@ export function Alert({ tone = "neutral", title, children }: { tone?: "neutral" 
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-black/[0.05]", className)} />;
+  return <div className={cn("animate-pulse rounded-lg bg-ink/[0.05]", className)} />;
 }

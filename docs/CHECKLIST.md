@@ -1,6 +1,6 @@
 # ✅ Checklist WORKY
 
-Lista viva de lo que falta. Cuando algo se termine se marca con `[x]` y la fecha.
+Lista viva de lo que falta. Cuando algo se termina, **se saca de la lista** y queda anotado al final en *Completado*.
 Pregúntale a Claude **"¿qué falta del checklist?"** para revisarla y tachar cosas.
 
 Leyenda: 🔴 obligatorio / bloquea el lanzamiento · 🟡 muy recomendado · 🟢 útil
@@ -20,11 +20,6 @@ Responsable: 👤 tú · 🤖 Claude (código) · 👤🤖 entre los dos
 - [ ] 🔴 👤🤖 **Datos del responsable en la web:** nombre o razón social, RUT y comuna o dirección. Tú me los das y yo los cargo en Vercel.
 - [ ] 🔴 👤 **Aceptar los acuerdos de tratamiento de datos (DPA)** de Supabase y Vercel en sus paneles.
 - [ ] 🔴 👤 **Declarar y pagar IVA mensual** (formulario 29) por las ventas, desde que inicies actividades.
-- [x] 🔴 🤖 Términos y condiciones y Política de privacidad según las leyes 19.496, 19.628 y 21.719 (2026-12-07).
-- [x] 🔴 🤖 Aceptación de términos al registrarse y para las cuentas existentes, más la declaración de ser mayor de 18 años (2026-12-07).
-- [x] 🔴 🤖 Aviso de no retracto (opción a), precio con IVA incluido y sin renovación automática, aceptado antes de pagar (2026-12-07).
-- [x] 🔴 🤖 Derechos sobre los datos personales: descarga, solicitudes y reclamos, eliminar cuenta, plazo de 30 días (2026-12-07).
-- [x] 🔴 🤖 Bitácora de acciones del administrador y protocolo ante filtraciones (2026-12-07).
 
 ### 1.2 Muy recomendado
 - [ ] 🟡 👤 **Revisión de un abogado** de los Términos y la Privacidad (una vez, antes de promocionar fuerte).
@@ -59,11 +54,9 @@ Responsable: 👤 tú · 🤖 Claude (código) · 👤🤖 entre los dos
 ### 2.2 Necesarias antes de promocionar
 - [ ] 🔴 👤🤖 **Correo propio para los mensajes de la cuenta** (confirmación, recuperar contraseña). El correo por defecto de Supabase tiene un límite muy bajo de envíos por hora y, al recibir muchos registros, los correos no llegarían. Propuesta: Resend con tu dominio.
 - [ ] 🔴 🤖 **Monitoreo de errores** (por ejemplo, Sentry) para enterarte si algo falla en producción antes de que te reclamen.
-- [ ] 🟡 🤖 **Bienvenida guiada** para los usuarios nuevos: 3 o 4 pasos (primer gasto, presupuesto, meta) para que entiendan la app en el primer minuto.
 - [ ] 🟡 🤖 **Gastos e ingresos recurrentes** (arriendo, sueldo, Netflix) que se registran solos cada mes.
 - [ ] 🟡 🤖 **Recordatorios con notificaciones push** en el celular: pagos próximos, cierre del día, fin de la prueba.
 - [ ] 🟡 🤖 **Correos automáticos clave:** bienvenida, "tu prueba termina en 2 días", "pago aprobado + boleta".
-- [ ] 🟡 🤖 **Modo oscuro.**
 - [ ] 🟡 🤖 **Revisión final de velocidad, celular y accesibilidad** en todas las pantallas.
 - [ ] 🟡 🤖 **Página de inicio con capturas reales, preguntas frecuentes y testimonios** para convertir visitas en registros.
 - [ ] 🟡 🤖 **Analítica de visitas respetuosa de la privacidad** (Vercel Analytics, sin cookies), para medir de dónde llegan los clientes y cuántos se registran.
@@ -76,3 +69,14 @@ Responsable: 👤 tú · 🤖 Claude (código) · 👤🤖 entre los dos
 - [ ] 🟢 🤖 **Separar en /admin los meses regalados de los pagados**, para que activar un mes de regalo no entregue el premio de referido.
 - [ ] 🟢 🤖 **Panel de métricas del negocio** en /admin: conversión de prueba a pago, abandono, ingresos por mes.
 - [ ] 🟢 👤🤖 **App en la App Store y Google Play** (a futuro; hoy funciona como app instalable desde la web).
+
+---
+
+## Completado
+- 2026-12-07 · Términos y condiciones y Política de privacidad (leyes 19.496, 19.628 y 21.719).
+- 2026-12-07 · Aceptación de términos y declaración de mayoría de edad (registro y cuentas existentes).
+- 2026-12-07 · Aviso de no retracto, precio con IVA incluido y sin renovación automática antes de pagar.
+- 2026-12-07 · Derechos sobre los datos: descarga, solicitudes y reclamos, eliminar cuenta.
+- 2026-12-07 · Bitácora de acciones del administrador y protocolo ante filtraciones.
+- 2026-12-07 · Modo oscuro (automático, claro u oscuro; en Configuración y botón rápido en el menú).
+- 2026-12-07 · Bienvenida guiada y "Tus primeros pasos" (gasto, presupuesto, sueldo, meta, cierre del día y agregar a la pantalla de inicio).

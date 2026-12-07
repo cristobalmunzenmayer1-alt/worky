@@ -64,10 +64,10 @@ export default async function Landing() {
           </nav>
           <div className="flex items-center gap-2">
             {loggedIn ? (
-              <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-ink px-4 text-sm font-medium text-white shadow-soft hover:bg-ink/90">Ir a mi panel <ArrowRight className="size-4" /></Link>
+              <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-ink px-4 text-sm font-medium text-on-ink shadow-soft hover:bg-ink/90">Ir a mi panel <ArrowRight className="size-4" /></Link>
             ) : (<>
-              <Link href="/login" className="hidden h-9 items-center rounded-[10px] px-3 text-sm font-medium text-ink-2 hover:bg-black/[0.04] sm:inline-flex">Iniciar sesión</Link>
-              <Link href="/registro" className="inline-flex h-9 items-center rounded-[10px] bg-ink px-4 text-sm font-medium text-white shadow-soft hover:bg-ink/90">Crear cuenta</Link>
+              <Link href="/login" className="hidden h-9 items-center rounded-[10px] px-3 text-sm font-medium text-ink-2 hover:bg-ink/[0.04] sm:inline-flex">Iniciar sesión</Link>
+              <Link href="/registro" className="inline-flex h-9 items-center rounded-[10px] bg-ink px-4 text-sm font-medium text-on-ink shadow-soft hover:bg-ink/90">Crear cuenta</Link>
             </>)}
           </div>
         </div>
@@ -84,7 +84,7 @@ export default async function Landing() {
               WORKY reúne tus gastos, ingresos, presupuestos, ahorros, objetivos, hábitos y tareas en un solo lugar. Simple, claro y hecho para Chile.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href={loggedIn ? "/dashboard" : "/registro"} className="inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-6 text-[15px] font-medium text-white shadow-lift transition hover:bg-ink/90 active:scale-[0.98]">
+              <Link href={loggedIn ? "/dashboard" : "/registro"} className="inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-6 text-[15px] font-medium text-on-ink shadow-lift transition hover:bg-ink/90 active:scale-[0.98]">
                 {loggedIn ? "Ir a mi panel" : "Empieza gratis"} <ArrowRight className="size-4" />
               </Link>
               <a href="#precio" className="inline-flex h-12 items-center rounded-xl border border-line-strong bg-surface px-6 text-[15px] font-medium text-ink shadow-soft transition hover:bg-canvas">
@@ -98,7 +98,7 @@ export default async function Landing() {
             <div className="absolute -inset-x-10 -top-10 bottom-0 -z-10 rounded-[40px] bg-gradient-to-b from-accent/[0.07] to-transparent blur-2xl" />
             <div className="overflow-hidden rounded-[20px] border border-line bg-surface shadow-lift">
               <div className="flex items-center gap-1.5 border-b border-line px-4 py-3">
-                <span className="size-2.5 rounded-full bg-black/10" /><span className="size-2.5 rounded-full bg-black/10" /><span className="size-2.5 rounded-full bg-black/10" />
+                <span className="size-2.5 rounded-full bg-ink/10" /><span className="size-2.5 rounded-full bg-ink/10" /><span className="size-2.5 rounded-full bg-ink/10" />
                 <span className="ml-3 text-xs text-faint">Vista de ejemplo</span>
               </div>
               <div className="grid gap-4 p-5 sm:grid-cols-4 sm:p-7">
@@ -124,7 +124,7 @@ export default async function Landing() {
                   {[["Alimentación", 72, "bg-accent"], ["Transporte", 88, "bg-warning"], ["Ocio", 40, "bg-accent"]].map(([l, p, c]) => (
                     <div key={l as string}>
                       <div className="mb-1 text-[11px]">{l}</div>
-                      <div className="h-1.5 rounded-full bg-black/[0.06]"><div className={`h-full rounded-full ${c}`} style={{ width: `${p}%` }} /></div>
+                      <div className="h-1.5 rounded-full bg-ink/[0.06]"><div className={`h-full rounded-full ${c}`} style={{ width: `${p}%` }} /></div>
                     </div>
                   ))}
                 </div>
@@ -171,7 +171,7 @@ export default async function Landing() {
               <ul className="mt-6 space-y-3">
                 {INCLUDED.map((f) => <li key={f} className="flex items-center gap-2.5 text-[15px]"><Check className="size-4 text-positive" />{f}</li>)}
               </ul>
-              <Link href={loggedIn ? "/suscripcion" : "/registro"} className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-medium text-white shadow-soft transition hover:bg-ink/90">
+              <Link href={loggedIn ? "/suscripcion" : "/registro"} className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-medium text-on-ink shadow-soft transition hover:bg-ink/90">
                 {loggedIn ? "Suscribirme" : "Crear cuenta y suscribirme"} <ArrowRight className="size-4" />
               </Link>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted"><ShieldCheck className="size-3.5" />Pago mensual por transferencia bancaria</p>
@@ -198,10 +198,10 @@ export default async function Landing() {
 
         <section className="pb-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-8">
-            <div className="rounded-[24px] bg-ink px-8 py-14 text-center text-white">
+            <div className="rounded-[24px] bg-ink px-8 py-14 text-center text-on-ink">
               <h2 className="text-[28px] font-semibold tracking-tight sm:text-[36px]">Empieza a ordenar tu vida hoy.</h2>
-              <p className="mt-3 text-white/70">Crea tu cuenta en menos de un minuto.</p>
-              <Link href={loggedIn ? "/dashboard" : "/registro"} className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-ink transition hover:bg-white/90">
+              <p className="mt-3 text-on-ink/70">Crea tu cuenta en menos de un minuto.</p>
+              <Link href={loggedIn ? "/dashboard" : "/registro"} className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-on-ink px-6 text-[15px] font-medium text-ink transition hover:bg-on-ink/90">
                 {loggedIn ? "Ir a mi panel" : "Crear cuenta gratis"} <ArrowRight className="size-4" />
               </Link>
             </div>

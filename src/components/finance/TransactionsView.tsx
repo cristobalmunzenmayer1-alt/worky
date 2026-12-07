@@ -151,7 +151,7 @@ export function TransactionsView({ kind }: { kind: Kind }) {
                       {kind === "income" ? "+" : "−"}{money(r.amount)}
                     </div>
                     <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-                      <button onClick={() => setEditing(r)} className="rounded-lg p-2 text-muted hover:bg-black/[0.05] hover:text-ink" aria-label="Editar"><Pencil className="size-4" /></button>
+                      <button onClick={() => setEditing(r)} className="rounded-lg p-2 text-muted hover:bg-ink/[0.05] hover:text-ink" aria-label="Editar"><Pencil className="size-4" /></button>
                       <button onClick={() => onDelete(r)} className="rounded-lg p-2 text-muted hover:bg-negative-soft hover:text-negative" aria-label="Eliminar"><Trash2 className="size-4" /></button>
                     </div>
                   </div>

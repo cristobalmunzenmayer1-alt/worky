@@ -44,7 +44,7 @@ export default function SavingsPage() {
       <div className="mb-4 inline-flex rounded-[10px] border border-line bg-surface p-1 text-sm shadow-soft" role="tablist">
         {(["pendientes", "completados"] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`rounded-lg px-3.5 py-1.5 capitalize transition ${tab === t ? "bg-ink text-white" : "text-ink-2 hover:bg-black/[0.04]"}`}>{t}</button>
+            className={`rounded-lg px-3.5 py-1.5 capitalize transition ${tab === t ? "bg-ink text-on-ink" : "text-ink-2 hover:bg-ink/[0.04]"}`}>{t}</button>
         ))}
       </div>
 
@@ -70,7 +70,7 @@ export default function SavingsPage() {
                     {goal.target_date && <p className="mt-0.5 text-xs text-muted">Meta: {fullDateLabel(goal.target_date)}{days !== null && days >= 0 && !completed ? ` · faltan ${days} días` : ""}</p>}
                   </div>
                   <div className="flex gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                    <button onClick={() => setGoalModal({ open: true, goal })} className="rounded-lg p-1.5 text-muted hover:bg-black/[0.05]" aria-label="Editar meta"><Pencil className="size-4" /></button>
+                    <button onClick={() => setGoalModal({ open: true, goal })} className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.05]" aria-label="Editar meta"><Pencil className="size-4" /></button>
                     <button onClick={() => deleteGoal(goal)} className="rounded-lg p-1.5 text-muted hover:bg-negative-soft hover:text-negative" aria-label="Eliminar meta"><Trash2 className="size-4" /></button>
                   </div>
                 </div>
@@ -169,8 +169,8 @@ function ContributionForm({ onClose, onSubmit }: { onClose: () => void; onSubmit
     <form onSubmit={submit} className="space-y-4">
       {error && <Alert tone="negative">{error}</Alert>}
       <div className="inline-flex rounded-[10px] border border-line p-1 text-sm">
-        <button type="button" onClick={() => setWithdraw(false)} className={`rounded-lg px-3 py-1 ${!withdraw ? "bg-ink text-white" : "text-ink-2"}`}>Aporte</button>
-        <button type="button" onClick={() => setWithdraw(true)} className={`rounded-lg px-3 py-1 ${withdraw ? "bg-ink text-white" : "text-ink-2"}`}>Retiro</button>
+        <button type="button" onClick={() => setWithdraw(false)} className={`rounded-lg px-3 py-1 ${!withdraw ? "bg-ink text-on-ink" : "text-ink-2"}`}>Aporte</button>
+        <button type="button" onClick={() => setWithdraw(true)} className={`rounded-lg px-3 py-1 ${withdraw ? "bg-ink text-on-ink" : "text-ink-2"}`}>Retiro</button>
       </div>
       <Field label="Monto (CLP)"><Input type="number" inputMode="numeric" min={1} step={1} required value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 text-lg font-semibold tabular" /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
